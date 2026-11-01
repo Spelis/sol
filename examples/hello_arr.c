@@ -4,25 +4,31 @@
 int main(void) {
   const char source[] = "[\"Hello\" \", \" \"World\", '! '\\n]";
 
-  sol_value *res = sol_parse(source);
+  sol_value *v;
+  sol_error *e = NULL;
+  bool success = sol_parse(source, &v, e);
 
-  if (!res)
+  if (!success) {
+    sol_print_error(*e);
+    sol_free_error(*e);
     return 1;
+  }
 
-  if (res->type == SOL_VALUE_ARRAY) {
-    sol_array *arr = res->array;
+  if (sol_value_type(v) == SOL_ARRAY) {
+    const sol_array *arr = sol_get_value(sol_array *, v);
 
     for (size_t i = 0; i < sol_array_size(arr); i++) {
-      sol_value *val = sol_array_get(arr, i);
+      const sol_value *val = sol_array_get(arr, i);
 
-      if (val->type == SOL_VALUE_STRING) {
-        printf("%.*s", (int)val->string.length, val->string.data);
-      } else if (val->type == SOL_VALUE_CHARACTER) {
-        printf("%c", val->character);
+      if (sol_value_type(val) == SOL_STRING) {
+        sol_string s = sol_get_value(char *, val);
+        printf("%.*s", (int)s.length, s.data);
+      } else if (sol_value_type(val) == SOL_CHARACTER) {
+        printf("%c", sol_get_value(char, val));
       }
     }
   }
 
-  sol_free(res);
+  sol_free(v);
   return 0;
 }

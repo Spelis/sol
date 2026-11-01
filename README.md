@@ -76,9 +76,9 @@ Compile the libraries:
 make libsol
 ```
 
-Choose either `libsol.a` (static) or `libsol.so` (shared) from `build/`.
+Choose either `libsol.a` (static) or `libsol.so` (shared) from `dist/`.
 
-Copy `sol.h` into your project's include directory and link against the chosen library.
+Copy `dist/sol.h` into your project's include directory and link against the chosen library.
 
 ## Examples
 
@@ -90,7 +90,7 @@ make examples
 
 And run them from `build/examples/`
 
-## [API Reference](https://git.spelis.li/Spelis/sol/wiki)
+## [API Reference](https://git.spelis.li/Spelis/sol/wiki/API-Reference)
 
 ## License
 MIT License

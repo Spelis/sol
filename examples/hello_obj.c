@@ -3,19 +3,31 @@
 int main(void) {
   const char source[] = "{Hello \"World!\"}";
 
-  sol_value *val = sol_parse(source);
-  if (!val)
-    return 1;
+  sol_value *v;
+  sol_error *e = NULL;
+  bool success = sol_parse(source, &v, e);
 
-  if (val->type == SOL_VALUE_OBJECT) {
-    sol_object *obj = val->object;
+  if (!success && e) {
+    sol_print_error(*e);
+    sol_free_error(*e);
+    return 1;
+  }
+  e = NULL;
+
+  sol_set_value(char *, sol_object_get(sol_get_value(sol_object *, v), "Hello"),
+                "SOL!");
+
+  if (sol_value_is(v, SOL_OBJECT)) {
+    sol_object *obj = sol_get_value(sol_object *, v);
 
     sol_value *ent = sol_object_get(obj, "Hello");
-    if (ent && ent->type == SOL_VALUE_STRING) {
-      printf("Hello, %.*s\n", (int)ent->string.length, ent->string.data);
+
+    if (sol_value_is(ent, SOL_STRING)) {
+      sol_string s = sol_get_value(char *, ent);
+      printf("Hello, %.*s\n", (int)s.length, s.data);
     }
   }
 
-  sol_free(val);
+  sol_free(v);
   return 0;
 }

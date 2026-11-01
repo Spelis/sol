@@ -3,73 +3,99 @@
 #include <errno.h>
 #include <stdlib.h>
 
-sol_value *sol_parse(const char *source) {
+bool sol_parse(const char *source, sol_value **out, sol_error *error) {
+  if (out)
+    *out = NULL;
+
+  if (error)
+    *error = (sol_error){0};
+
+  if (!source || !out) {
+    sol_set_error(error, SOL_ERR_INVALID_ARGUMENT,
+                  sol_format_text("Invalid parser arguments."));
+    return false;
+  }
+
   sol_parser parser = {0};
   sol_lexer_init(&parser.lexer, source);
-  sol_parser_advance(&parser);
+
+  if (!sol_parser_advance(&parser, error))
+    return false;
 
   sol_value *value = calloc(1, sizeof(*value));
 
-  if (!value)
-    return NULL;
+  if (!value) {
+    sol_set_error(error, SOL_ERR_OOM, sol_format_text("Out of memory."));
+    return false;
+  }
 
-  if (!sol_parse_value(&parser, value)) {
-    ELOG("Parse failed at %zu:%zu (token type %d): %.*s\n", parser.current.line,
-         parser.current.column, parser.current.type, (int)parser.current.length,
-         parser.current.start);
+  if (!sol_parse_value(&parser, value, error)) {
     sol_free(value);
-    return NULL;
+    return false;
   }
 
   if (parser.current.type != SOL_TOK_EOF) {
-    ELOG("Unexpected token at %zu:%zu (token type %d)\n", parser.current.line,
-         parser.current.column, parser.current.type);
+    sol_set_error(
+        error, SOL_ERR_UNEXPECTED,
+        sol_format_text("Unexpected token type (%d) at %zu:%zu : %.*s",
+                        parser.current.type, parser.current.line,
+                        parser.current.column, (int)parser.current.length,
+                        parser.current.start));
+
     sol_free(value);
-    return NULL;
+    return false;
   }
 
-  return value;
+  *out = value;
+  return true;
 }
 
-bool sol_parse_value(sol_parser *p, sol_value *out) {
+bool sol_parse_value(sol_parser *p, sol_value *out, sol_error *error) {
   switch (p->current.type) {
   case SOL_TOK_NULL:
   case SOL_TOK_TRUE:
   case SOL_TOK_FALSE:
   case SOL_TOK_CHARACTER:
-    return sol_parse_primitive(p, out);
+    return sol_parse_primitive(p, out, error);
 
   case SOL_TOK_INTEGER:
   case SOL_TOK_FLOAT:
-    return sol_parse_number(p, out);
+    return sol_parse_number(p, out, error);
 
   case SOL_TOK_STRING: {
     sol_string string;
 
-    if (!sol_decode_string(p->current, &string))
+    if (!sol_decode_string(p->current, &string, error))
       return false;
 
     *out = (sol_value){
-        .type = SOL_VALUE_STRING,
+        .type = SOL_STRING,
         .string = string,
     };
 
-    sol_parser_advance(p);
+    sol_parser_advance(p, error);
     return true;
   }
 
   case SOL_TOK_LBRACE:
-    return sol_parse_object(p, out);
+    return sol_parse_object(p, out, error);
 
   case SOL_TOK_LBRACKET:
-    return sol_parse_array(p, out);
+    return sol_parse_array(p, out, error);
 
   default:
+    sol_set_error(
+        error, SOL_ERR_UNEXPECTED,
+        sol_format_text(
+            "Unexpected token type (%d) at %zu:%zu : %.*s\nExpected: null, "
+            "boolean, number, string, character, [ or {",
+            p->current.type, p->current.line, p->current.column,
+            (int)p->current.length, p->current.start));
     return false;
   }
 }
 
-bool sol_parse_number(sol_parser *p, sol_value *out) {
+bool sol_parse_number(sol_parser *p, sol_value *out, sol_error *error) {
   sol_token tok = p->current;
   char *text = sol_token_copy(tok);
 
@@ -126,51 +152,59 @@ bool sol_parse_number(sol_parser *p, sol_value *out) {
       value = strtoll(text, &end, base);
     }
 
-    if (errno == ERANGE || *end != '\0') {
+    if (errno == ERANGE || end == text || *end != '\0') {
+      sol_set_error(error, SOL_ERR_INVALID_NUMBER,
+                    sol_format_text("Invalid number at %zu:%zu: %s", tok.line,
+                                    tok.column, text));
+
       free(text);
       return false;
     }
 
     *out = (sol_value){
-        .type = SOL_VALUE_INTEGER,
+        .type = SOL_INTEGER,
         .integer = value,
     };
   } else {
     double value = strtod(text, &end);
 
-    if (errno == ERANGE || *end != '\0') {
+    if (errno == ERANGE || end == text || *end != '\0') {
+      sol_set_error(error, SOL_ERR_INVALID_NUMBER,
+                    sol_format_text("Invalid number at %zu:%zu: %s", tok.line,
+                                    tok.column, text));
+
       free(text);
       return false;
     }
 
     *out = (sol_value){
-        .type = SOL_VALUE_FLOAT,
+        .type = SOL_FLOAT,
         .floating = value,
     };
   }
 
   free(text);
-  sol_parser_advance(p);
+  sol_parser_advance(p, error);
   return true;
 }
 
-bool sol_parse_primitive(sol_parser *p, sol_value *out) {
+bool sol_parse_primitive(sol_parser *p, sol_value *out, sol_error *error) {
   switch (p->current.type) {
   case SOL_TOK_NULL:
-    *out = (sol_value){.type = SOL_VALUE_NULL};
+    *out = (sol_value){.type = SOL_NULL};
     break;
 
   case SOL_TOK_TRUE:
   case SOL_TOK_FALSE:
     *out = (sol_value){
-        .type = SOL_VALUE_BOOL,
+        .type = SOL_BOOL,
         .boolean = p->current.type == SOL_TOK_TRUE,
     };
     break;
 
   case SOL_TOK_CHARACTER:
     *out = (sol_value){
-        .type = SOL_VALUE_CHARACTER,
+        .type = SOL_CHARACTER,
         .character = p->current.character,
     };
     break;
@@ -179,11 +213,11 @@ bool sol_parse_primitive(sol_parser *p, sol_value *out) {
     return false;
   }
 
-  sol_parser_advance(p);
+  sol_parser_advance(p, error);
   return true;
 }
 
-bool sol_decode_string(sol_token token, sol_string *out) {
+bool sol_decode_string(sol_token token, sol_string *out, sol_error *error) {
   if (token.length < 2)
     return false;
 
@@ -198,8 +232,19 @@ bool sol_decode_string(sol_token token, sol_string *out) {
     char c = token.start[i];
 
     if (c == '\\') {
-      if (++i >= token.length - 1 || !sol_escape(token.start[i], &c)) {
+      if (++i >= token.length - 1) {
         free(data);
+        sol_set_error(error, SOL_ERR_INVALID_STRING,
+                      "Incomplete escape sequence.");
+        return false;
+      }
+
+      if (!sol_escape(token.start[i], &c)) {
+        free(data);
+        sol_set_error(
+            error, SOL_ERR_INVALID_STRING,
+            sol_format_text("Invalid escape sequence '\\%c' at %zu:%zu",
+                            token.start[i], token.line, token.column + i));
         return false;
       }
     }
@@ -214,38 +259,46 @@ bool sol_decode_string(sol_token token, sol_string *out) {
   return true;
 }
 
-bool sol_parse_array(sol_parser *p, sol_value *out) {
+bool sol_parse_array(sol_parser *p, sol_value *out, sol_error *error) {
   sol_array *array = calloc(1, sizeof(*array));
 
   if (!array)
     return false;
 
-  sol_parser_advance(p); // Consume '['.
+  if (!sol_parser_advance(p, error)) {
+    free(array);
+    return false;
+  }
 
   while (p->current.type != SOL_TOK_RBRACKET) {
-    if (p->current.type == SOL_TOK_EOF || p->current.type == SOL_TOK_ERROR)
+    if (p->current.type == SOL_TOK_EOF) {
+      sol_set_error(error, SOL_ERR_UNEXPECTED,
+                    sol_format_text("Unexpected EOF. Expected ']'."));
       goto error;
+    }
 
     if (p->current.type == SOL_TOK_COMMA) {
-      sol_parser_advance(p);
+      sol_parser_advance(p, error);
       continue;
     }
 
     sol_value value;
 
-    if (!sol_parse_value(p, &value))
+    if (!sol_parse_value(p, &value, error))
       goto error;
 
-    if (!sol_array_append(array, value)) {
+    if (!sol_array_append(array, &value)) {
       sol_value_free(&value);
       goto error;
     }
+
+    sol_value_free(&value);
   }
 
-  sol_parser_advance(p); // Consume ']'.
+  sol_parser_advance(p, error); // Consume ']'.
 
   *out = (sol_value){
-      .type = SOL_VALUE_ARRAY,
+      .type = SOL_ARRAY,
       .array = array,
   };
 
@@ -253,7 +306,7 @@ bool sol_parse_array(sol_parser *p, sol_value *out) {
 
 error:
   sol_value temporary = {
-      .type = SOL_VALUE_ARRAY,
+      .type = SOL_ARRAY,
       .array = array,
   };
 
@@ -261,54 +314,58 @@ error:
   return false;
 }
 
-static char *sol_parse_key(sol_parser *p) {
+static char *sol_parse_key(sol_parser *p, sol_error *error) {
   sol_token token = p->current;
 
   if (token.type == SOL_TOK_IDENT) {
-    sol_parser_advance(p);
+    sol_parser_advance(p, error);
     return sol_token_copy(token);
   }
 
   if (token.type == SOL_TOK_STRING) {
     sol_string string;
 
-    if (!sol_decode_string(token, &string))
+    if (!sol_decode_string(token, &string, error))
       return NULL;
 
-    sol_parser_advance(p);
+    sol_parser_advance(p, error);
     return string.data;
   }
 
   return NULL;
 }
 
-bool sol_parse_object(sol_parser *p, sol_value *out) {
+bool sol_parse_object(sol_parser *p, sol_value *out, sol_error *error) {
   sol_object *object = calloc(1, sizeof(*object));
 
   if (!object)
     return false;
 
-  sol_parser_advance(p); // Consume '{'.
+  sol_parser_advance(p, error); // Consume '{'.
 
   while (p->current.type != SOL_TOK_RBRACE) {
     if (p->current.type == SOL_TOK_EOF || p->current.type == SOL_TOK_ERROR)
       goto error;
 
     if (p->current.type == SOL_TOK_COMMA) {
-      sol_parser_advance(p);
+      sol_parser_advance(p, error);
       continue;
     }
 
-    char *key = sol_parse_key(p);
+    char *key = sol_parse_key(p, error);
 
-    if (!key)
+    if (!key) {
+      sol_set_error(error, SOL_ERR_OBJ_NOKEY,
+                    sol_format_text("Expected an object key (%zu:%zu).",
+                                    p->current.line, p->current.column));
       goto error;
+    }
 
-    sol_parser_match(p, SOL_TOK_EQUAL);
+    sol_parser_match(p, SOL_TOK_EQUAL, error);
 
     sol_value value = {0};
 
-    if (!sol_parse_value(p, &value)) {
+    if (!sol_parse_value(p, &value, error)) {
       free(key);
       goto error;
     }
@@ -320,10 +377,10 @@ bool sol_parse_object(sol_parser *p, sol_value *out) {
     }
   }
 
-  sol_parser_advance(p); // Consume '}'.
+  sol_parser_advance(p, error); // Consume '}'.
 
   *out = (sol_value){
-      .type = SOL_VALUE_OBJECT,
+      .type = SOL_OBJECT,
       .object = object,
   };
 
@@ -331,7 +388,7 @@ bool sol_parse_object(sol_parser *p, sol_value *out) {
 
 error:
   sol_value temporary = {
-      .type = SOL_VALUE_OBJECT,
+      .type = SOL_OBJECT,
       .object = object,
   };
 

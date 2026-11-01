@@ -2,8 +2,9 @@
 #include <stdlib.h>
 #include <string.h>
 
-void sol_parser_advance(sol_parser *p) {
-  p->current = sol_lexer_next(&p->lexer);
+bool sol_parser_advance(sol_parser *p, sol_error *error) {
+  p->current = sol_lexer_next(&p->lexer, error);
+  return p->current.type != SOL_TOK_ERROR;
 }
 
 char *sol_token_copy(sol_token tok) {
@@ -18,18 +19,16 @@ char *sol_token_copy(sol_token tok) {
   return str;
 }
 
-bool sol_parser_match(sol_parser *p, sol_token_type type) {
+bool sol_parser_match(sol_parser *p, sol_token_type type, sol_error *error) {
   if (p->current.type != type)
     return false;
 
-  sol_parser_advance(p);
-  return true;
+  return sol_parser_advance(p, error);
 }
 
-bool sol_parser_expect(sol_parser *p, sol_token_type type) {
+bool sol_parser_expect(sol_parser *p, sol_token_type type, sol_error *error) {
   if (p->current.type != type)
     return false;
 
-  sol_parser_advance(p);
-  return true;
+  return sol_parser_advance(p, error);
 }
