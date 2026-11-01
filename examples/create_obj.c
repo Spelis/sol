@@ -12,6 +12,8 @@ int main(void) {
   sol_value *hi = sol_new_value(char *, "HIIII!!!");
   sol_object_set(sol_get_value(sol_object *, v), "age", hi);
 
+  sol_object_del(sol_get_value(sol_object *, v), "height");
+
   sol_free(hi);
   sol_free(arr);
   sol_free(obj);

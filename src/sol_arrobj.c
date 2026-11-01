@@ -113,9 +113,40 @@ sol_value *sol_object_get(const sol_object *object, const char *key) {
   return NULL;
 }
 
-sol_entry *sol_object_geti(const sol_object *array, size_t index) {
-  if (!array || index >= array->count)
+sol_entry *sol_object_geti(const sol_object *object, size_t index) {
+  if (!object || index >= object->count)
     return NULL;
 
-  return &array->items[index];
+  return &object->items[index];
+}
+
+bool sol_object_deli(sol_object *object, size_t index) {
+  if (!object || index >= object->count)
+    return false;
+
+  sol_entry e = object->items[index];
+  sol_value_free(&e.value);
+
+  memmove(&object->items[index], &object->items[index + 1],
+          (object->count - index - 1) * sizeof(sol_entry));
+
+  object->count--;
+  return true;
+}
+
+bool sol_object_del(sol_object *object, const char *key) {
+  if (!object || !key)
+    return NULL;
+
+  for (size_t i = 0; i < object->count; i++) {
+    if (strcmp(object->items[i].key, key) == 0)
+      return sol_object_deli(object, i);
+  }
+
+  return false;
+}
+
+bool sol_array_del(sol_array *array, size_t idx) {
+  // fuck it i'll implement this tomorrow afternoon it's sunday on a school
+  // night
 }

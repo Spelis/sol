@@ -1,6 +1,10 @@
 #ifndef SOL_FORMAT_H
 #define SOL_FORMAT_H
 
+// a very simple formatter for SOL
+// it's destructive, won't keep comments
+// won't keep original int/float formats.
+
 #include "sol.h"
 #include <stdint.h>
 #include <stdlib.h>

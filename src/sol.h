@@ -77,6 +77,8 @@ sol_value *sol_array_get(const sol_array *, size_t);
 bool sol_array_append(sol_array *array, const sol_value *value);
 // Set a value to an array at an index.
 bool sol_array_set(sol_array *array, size_t idx, const sol_value *value);
+// Delete a value at an index.
+bool sol_array_del(sol_array *array, size_t idx);
 
 // OBJECTS
 // =======
@@ -89,6 +91,10 @@ sol_value *sol_object_get(const sol_object *, const char *);
 sol_entry *sol_object_geti(const sol_object *, size_t);
 // Set the value at a key.
 bool sol_object_set(sol_object *object, const char *key, sol_value *value);
+// Delete an entry at a key.
+bool sol_object_del(sol_object *object, const char *key);
+// Delete an entry at an index.
+bool sol_object_deli(sol_object *object, size_t index);
 
 // OBJECT KEYS
 // ===========
@@ -112,7 +118,8 @@ double sol_value_get_float(const sol_value *,
 sol_string sol_value_get_str(const sol_value *, sol_error *); // get a string
 char sol_value_get_char(const sol_value *, sol_error *);      // get a character
 sol_array *sol_value_get_arr(const sol_value *, sol_error *); // get an array
-sol_object *sol_value_get_obj(const sol_value *, sol_error *); // get an object
+sol_object *sol_value_get_obj(const sol_value *,
+                              sol_error *); // get an object
 // ^ Must actually be that type otherwise it will fail.
 // You are expected to use sol_value_type() to validate the type.
 
@@ -161,7 +168,7 @@ void sol_value_set_obj(sol_value *, sol_object *value);
 
 #define sol_get_value(type, value) sol_get_value_expr((type){0}, value)
 
-#define sol_value_is(v, t) (v && sol_value_type(v) == t)
+#define sol_value_is(v, t) (v && sol_value_type(v) == (t))
 
 #define sol_new_value(type, ...)                                               \
   _Generic(((type){0}),                                                        \

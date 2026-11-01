@@ -1,2 +1,10 @@
 CompileFlags:
   Add: [-xc, -std=c23]
+
+---
+If:
+  PathMatch: .*\..pp$
+
+CompileFlags:
+  Remove: [-xc, -std=c23]
+  Add: [-xc++, -std=c++23]
