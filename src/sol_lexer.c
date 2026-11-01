@@ -152,6 +152,7 @@ sol_token sol_lexer_next(sol_lexer *l, sol_error *error) {
     sol_lexer_advance(l);
     return sol_lexer_token(l, SOL_TOK_RBRACKET, start, line, column);
   case '=':
+  case ':':
     sol_lexer_advance(l);
     return sol_lexer_token(l, SOL_TOK_EQUAL, start, line, column);
   case ',':

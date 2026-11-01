@@ -21,6 +21,8 @@ int main(void) {
     return 1;
   }
 
+  // alternatively use sol_format.h
+
   sol_object *o = sol_get_value(sol_object *, v);
   for (size_t i = 0; i < sol_object_size(o); i++) {
     sol_entry *e = sol_object_geti(o, i);

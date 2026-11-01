@@ -44,7 +44,7 @@ SOL:
     string "Hello, World!"
     int 123
     float = 12.34
-    "bool" true
+    "bool": true
     nil null
     list [
         "Hi"
@@ -68,6 +68,8 @@ SOL offers several syntactic conveniences:
 * **Trailing commas:** Commas are allowed where convenient.
 
 * **Duplicate keys:** Duplicate keys are allowed, though they only make your life harder.
+
+SOL can also read (at least most) JSON data. That's pretty neat.
 
 ## Installation
 
