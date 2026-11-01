@@ -78,9 +78,9 @@ Compile the libraries:
 make libsol
 ```
 
-Choose either `libsol.a` (static) or `libsol.so` (shared) from `dist/`.
+Choose either `libsol.a` (static) or `libsol.so` (shared) from `build/`.
 
-Copy `dist/sol.h` into your project's include directory and link against the chosen library.
+Copy `build/sol.h` into your project's include directory and link against the chosen library.
 
 ## Examples
 
