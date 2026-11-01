@@ -36,8 +36,19 @@ static bool sol_lexer_digits(sol_lexer *l, unsigned int base) {
   return digit;
 }
 
+static sol_token sol_lexer_number_error(sol_lexer *l, size_t start, size_t line,
+                                        size_t column, sol_error *error) {
+  sol_token token = sol_lexer_token(l, SOL_TOK_ERROR, start, line, column);
+
+  sol_set_error(error, SOL_ERR_INVALID_NUMBER,
+                sol_format_text("Invalid number at %zu:%zu: %.*s", line, column,
+                                (int)token.length, token.start));
+
+  return token;
+}
+
 sol_token sol_lexer_number(sol_lexer *l, size_t start, size_t line,
-                           size_t column) {
+                           size_t column, sol_error *error) {
   bool floating = false;
 
   if (sol_lexer_peek(l) == '+' || sol_lexer_peek(l) == '-')
@@ -67,13 +78,13 @@ sol_token sol_lexer_number(sol_lexer *l, size_t start, size_t line,
       sol_lexer_advance(l);
 
       if (!sol_lexer_digits(l, base))
-        return sol_lexer_token(l, SOL_TOK_ERROR, start, line, column);
+        return sol_lexer_number_error(l, start, line, column, error);
 
       return sol_lexer_token(l, SOL_TOK_INTEGER, start, line, column);
     }
   } else if (sol_lexer_peek(l) != '.') {
     if (!sol_lexer_digits(l, 10))
-      return sol_lexer_token(l, SOL_TOK_ERROR, start, line, column);
+      return sol_lexer_number_error(l, start, line, column, error);
   }
 
   if (sol_lexer_peek(l) == '.') {
@@ -94,7 +105,7 @@ sol_token sol_lexer_number(sol_lexer *l, size_t start, size_t line,
       sol_lexer_advance(l);
 
     if (!sol_lexer_digits(l, 10))
-      return sol_lexer_token(l, SOL_TOK_ERROR, start, line, column);
+      return sol_lexer_number_error(l, start, line, column, error);
   }
 
   return sol_lexer_token(l, floating ? SOL_TOK_FLOAT : SOL_TOK_INTEGER, start,
@@ -112,7 +123,7 @@ static bool sol_lexer_starts_number(sol_lexer *l) {
          (s[i] == '.' && isdigit((unsigned char)s[i + 1]));
 }
 
-sol_token sol_lexer_next(sol_lexer *l) {
+sol_token sol_lexer_next(sol_lexer *l, sol_error *error) {
   sol_lexer_skip(l);
 
   size_t start = l->offset;
@@ -125,7 +136,7 @@ sol_token sol_lexer_next(sol_lexer *l) {
     return sol_lexer_token(l, SOL_TOK_EOF, start, line, column);
 
   if (sol_lexer_starts_number(l))
-    return sol_lexer_number(l, start, line, column);
+    return sol_lexer_number(l, start, line, column, error);
 
   switch (c) {
   case '{':
@@ -152,20 +163,30 @@ sol_token sol_lexer_next(sol_lexer *l) {
     char value;
 
     if (sol_lexer_peek(l) == '\\') {
-      if (!sol_lexer_escape(l, &value))
+      if (!sol_lexer_escape(l, &value)) {
+        sol_set_error(error, SOL_ERR_INVALID_ESCAPE,
+                      sol_format_text("Invalid character escape at %zu:%zu",
+                                      line, column));
+
         return sol_lexer_token(l, SOL_TOK_ERROR, start, line, column);
+      }
     } else {
       value = sol_lexer_peek(l);
 
-      if (!value || value == '\n' || (unsigned char)value > 127)
+      if (!value || value == '\n' || (unsigned char)value > 127) {
+        sol_set_error(error, SOL_ERR_INVALID_CHARACTER,
+                      sol_format_text("Invalid character literal at %zu:%zu",
+                                      line, column));
+
         return sol_lexer_token(l, SOL_TOK_ERROR, start, line, column);
+      }
 
       sol_lexer_advance(l);
     }
 
     sol_token tok = sol_lexer_token(l, SOL_TOK_CHARACTER, start, line, column);
-
     tok.character = value;
+
     return tok;
   }
   case '"': {
@@ -174,20 +195,35 @@ sol_token sol_lexer_next(sol_lexer *l) {
     while (sol_lexer_peek(l) != '"') {
       c = sol_lexer_peek(l);
 
-      if (!c || c == '\n')
+      if (!c || c == '\n') {
+        sol_set_error(
+            error, SOL_ERR_UNTERMINATED_STRING,
+            sol_format_text("Unterminated string at %zu:%zu", line, column));
+
         return sol_lexer_token(l, SOL_TOK_ERROR, start, line, column);
+      }
 
       if (c == '\\') {
         char escaped;
 
-        if (!sol_lexer_escape(l, &escaped))
+        if (!sol_lexer_escape(l, &escaped)) {
+          sol_set_error(error, SOL_ERR_INVALID_ESCAPE,
+                        sol_format_text("Invalid escape sequence at %zu:%zu",
+                                        l->line, l->column));
+
           return sol_lexer_token(l, SOL_TOK_ERROR, start, line, column);
+        }
 
         continue;
       }
 
-      if ((unsigned char)c > 127)
+      if ((unsigned char)c > 127) {
+        sol_set_error(error, SOL_ERR_INVALID_CHARACTER,
+                      sol_format_text("Invalid character at %zu:%zu", l->line,
+                                      l->column));
+
         return sol_lexer_token(l, SOL_TOK_ERROR, start, line, column);
+      }
 
       sol_lexer_advance(l);
     }
@@ -215,6 +251,10 @@ sol_token sol_lexer_next(sol_lexer *l) {
 
     return tok;
   }
+
+  sol_set_error(
+      error, SOL_ERR_INVALID_TOKEN,
+      sol_format_text("Unexpected character '%c' at %zu:%zu", c, line, column));
 
   sol_lexer_advance(l);
 

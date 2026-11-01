@@ -2,8 +2,6 @@
 #include <stddef.h>
 #include <stdio.h>
 
-#define ELOG(msg, ...) fprintf(stderr, msg, __VA_ARGS__)
-
 struct sol_array {
   sol_value *items;
   size_t count;
@@ -14,6 +12,25 @@ struct sol_object {
   sol_entry *items;
   size_t count;
   size_t capacity;
+};
+
+struct sol_value {
+  sol_type type;
+
+  union {
+    bool boolean;
+    long long integer;
+    double floating;
+    sol_string string;
+    char character;
+    sol_array *array;
+    sol_object *object;
+  };
+};
+
+struct sol_entry {
+  char *key;
+  sol_value value;
 };
 
 typedef enum {
@@ -60,14 +77,15 @@ typedef struct {
 
 // General helpers
 bool sol_escape(char c, char *out);
-bool sol_array_append(sol_array *array, sol_value value);
 bool sol_object_append(sol_object *object, char *key, sol_value value);
 void sol_value_free(sol_value *value);
+void sol_set_error(sol_error *, sol_error_type, char *);
+bool sol_value_copy(sol_value *dst, const sol_value *src);
 
-sol_token sol_lexer_next(sol_lexer *l);
+sol_token sol_lexer_next(sol_lexer *l, sol_error *);
 // Lexer parts
 sol_token sol_lexer_number(sol_lexer *l, size_t start, size_t line,
-                           size_t column);
+                           size_t column, sol_error *error);
 
 // Lexer Helpers
 void sol_lexer_init(sol_lexer *l, const char *source);
@@ -88,16 +106,16 @@ typedef struct {
 } sol_parser;
 
 // Parser stuff
-bool sol_parse_value(sol_parser *p, sol_value *out);
-bool sol_parse_number(sol_parser *p, sol_value *out);
-bool sol_parse_primitive(sol_parser *p, sol_value *out);
-bool sol_parse_array(sol_parser *p, sol_value *out);
-bool sol_parse_object(sol_parser *p, sol_value *out);
+bool sol_parse_value(sol_parser *p, sol_value *out, sol_error *error);
+bool sol_parse_number(sol_parser *p, sol_value *out, sol_error *error);
+bool sol_parse_primitive(sol_parser *p, sol_value *out, sol_error *error);
+bool sol_parse_array(sol_parser *p, sol_value *out, sol_error *error);
+bool sol_parse_object(sol_parser *p, sol_value *out, sol_error *error);
 
-bool sol_decode_string(sol_token token, sol_string *out);
+bool sol_decode_string(sol_token token, sol_string *out, sol_error *error);
 
 // Parser helpers
-void sol_parser_advance(sol_parser *p);
+bool sol_parser_advance(sol_parser *p, sol_error *);
 char *sol_token_copy(sol_token tok);
-bool sol_parser_match(sol_parser *p, sol_token_type type);
-bool sol_parser_expect(sol_parser *p, sol_token_type type);
+bool sol_parser_match(sol_parser *p, sol_token_type type, sol_error *);
+bool sol_parser_expect(sol_parser *p, sol_token_type type, sol_error *);
