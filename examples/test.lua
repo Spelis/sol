@@ -19,6 +19,7 @@ local function dump(tbl, indent)
 end
 
 -- set this appropriately, or use `nil` for "sol"
+-- assumes this lua script is ran from the repo root.
 _G.sol_lib = "./build/libsol.so"
 
 -- might have a different require depending on how you run it

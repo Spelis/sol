@@ -191,6 +191,16 @@ sol_value *sol_array_get(const sol_array *array, size_t index) {
 	return &array->items[index];
 }
 
+bool sol_array_set(sol_array *array, size_t idx, const sol_value *value) {
+	if (!array || idx >= array->count) return false;
+
+	sol_value_free(&array->items[idx]);
+
+	array->items[idx] = *value;
+
+	return true;
+}
+
 size_t sol_object_size(const sol_object *object) {
 	return object ? object->count : 0;
 }
