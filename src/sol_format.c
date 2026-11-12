@@ -209,43 +209,45 @@ static void write_object(sol_fmt_writer *w, sol_object *object) {
 }
 
 static void write_value(sol_fmt_writer *w, const sol_value *value) {
-	if (w->failed) return;
-
+	sol_string str = {0};
+	char c = 0;
 	char *s = NULL;
+
+	if (w->failed) return;
 
 	switch (sol_value_type(value)) {
 	case SOL_NULL:
 		write_text(w, "null");
 		break;
 	case SOL_BOOL:
-		write_text(w, sol_get_value(bool, value) ? "true" : "false");
+		write_text(w, sol_value_get_bool(value, NULL) ? "true" : "false");
 		break;
 	case SOL_INTEGER:
-		s = sol_format_text("%lld", sol_get_value(int, value));
+		s = sol_format_text("%lld", sol_value_get_int(value, NULL));
 		write_text(w, s);
 		free(s);
 		break;
 	case SOL_FLOAT:
-		s = sol_format_text("%f", sol_get_value(float, value));
+		s = sol_format_text("%f", sol_value_get_float(value, NULL));
 		write_text(w, s);
 		if (!strchr(s, '.') && !strchr(s, 'e') && !strchr(s, 'E')) write_text(w, ".0");
 		free(s);
 		break;
 	case SOL_STRING:
-		sol_string str = sol_get_value(char *, value);
+		str = sol_value_get_str(value, NULL);
 		write_char(w, '"');
 		write_escaped(w, str.data, str.length, '"');
 		write_char(w, '"');
 		break;
 	case SOL_CHARACTER:
-		char c = sol_get_value(char, value);
+		c = sol_value_get_char(value, NULL);
 		write_escaped(w, &c, 1, '\'');
 		break;
 	case SOL_ARRAY:
-		write_array(w, sol_get_value(sol_array *, value));
+		write_array(w, sol_value_get_arr(value, NULL));
 		break;
 	case SOL_OBJECT:
-		write_object(w, sol_get_value(sol_object *, value));
+		write_object(w, sol_value_get_obj(value, NULL));
 		break;
 	}
 }

@@ -181,6 +181,10 @@ void sol_value_set_bool(sol_value *, bool value);
 void sol_value_set_arr(sol_value *, sol_array *value);
 void sol_value_set_obj(sol_value *, sol_object *value);
 
+#define sol_value_is(v, t) (v && sol_value_type(v) == (t))
+
+#if __STDC_VERSION__ >= 201112L
+
 // prettier value getter
 #define sol_get_value_expr(expr, value)                                                            \
 	_Generic((expr),                                                                                 \
@@ -202,8 +206,6 @@ void sol_value_set_obj(sol_value *, sol_object *value);
 	  sol_object *: sol_value_get_obj)(value, NULL)
 
 #define sol_get_value(type, value) sol_get_value_expr((type){0}, value)
-
-#define sol_value_is(v, t) (v && sol_value_type(v) == (t))
 
 #define sol_new_value(type, ...)                                                                   \
 	_Generic(((type){0}),                                                                            \
@@ -243,6 +245,8 @@ void sol_value_set_obj(sol_value *, sol_object *value);
                                                                                                    \
 	  sol_array *: sol_value_set_arr,                                                                \
 	  sol_object *: sol_value_set_obj)(value, __VA_ARGS__)
+
+#endif
 
 #ifdef __cplusplus
 }

@@ -10,29 +10,29 @@ void sol_value_free(sol_value *value) {
 
 	switch (value->type) {
 	case SOL_STRING:
-		free(value->string.data);
+		free(value->v.string.data);
 		break;
 
 	case SOL_ARRAY:
-		if (value->array) {
-			for (size_t i = 0; i < value->array->count; i++)
-				sol_value_free(&value->array->items[i]);
+		if (value->v.array) {
+			for (size_t i = 0; i < value->v.array->count; i++)
+				sol_value_free(&value->v.array->items[i]);
 
-			free(value->array->items);
-			free(value->array);
+			free(value->v.array->items);
+			free(value->v.array);
 		}
 		break;
 
 	case SOL_OBJECT:
-		if (value->object) {
-			for (size_t i = 0; i < value->object->count; i++) {
-				free(value->object->items[i].key);
-				sol_value_free(&value->object->items[i].value);
+		if (value->v.object) {
+			for (size_t i = 0; i < value->v.object->count; i++) {
+				free(value->v.object->items[i].key);
+				sol_value_free(&value->v.object->items[i].value);
 			}
 
-			free(value->object->items);
-			free(value->object->table);
-			free(value->object);
+			free(value->v.object->items);
+			free(value->v.object->table);
+			free(value->v.object);
 		}
 		break;
 
@@ -56,75 +56,75 @@ bool sol_value_copy(sol_value *dst, const sol_value *src) {
 		break;
 
 	case SOL_BOOL:
-		dst->boolean = src->boolean;
+		dst->v.boolean = src->v.boolean;
 		break;
 
 	case SOL_INTEGER:
-		dst->integer = src->integer;
+		dst->v.integer = src->v.integer;
 		break;
 
 	case SOL_FLOAT:
-		dst->floating = src->floating;
+		dst->v.floating = src->v.floating;
 		break;
 
 	case SOL_CHARACTER:
-		dst->character = src->character;
+		dst->v.character = src->v.character;
 		break;
 
 	case SOL_STRING:
-		dst->string.length = src->string.length;
-		dst->string.data = malloc(src->string.length + 1);
+		dst->v.string.length = src->v.string.length;
+		dst->v.string.data = malloc(src->v.string.length + 1);
 
-		if (!dst->string.data) goto error;
+		if (!dst->v.string.data) goto error;
 
-		memcpy(dst->string.data, src->string.data, src->string.length);
-		dst->string.data[src->string.length] = '\0';
+		memcpy(dst->v.string.data, src->v.string.data, src->v.string.length);
+		dst->v.string.data[src->v.string.length] = '\0';
 		break;
 
 	case SOL_ARRAY:
-		if (!src->array) break;
+		if (!src->v.array) break;
 
-		dst->array = calloc(1, sizeof(*dst->array));
-		if (!dst->array) goto error;
+		dst->v.array = calloc(1, sizeof(*dst->v.array));
+		if (!dst->v.array) goto error;
 
-		if (src->array->count) {
-			dst->array->items = calloc(src->array->count, sizeof(*dst->array->items));
+		if (src->v.array->count) {
+			dst->v.array->items = calloc(src->v.array->count, sizeof(*dst->v.array->items));
 
-			if (!dst->array->items) goto error;
+			if (!dst->v.array->items) goto error;
 
-			dst->array->capacity = src->array->count;
+			dst->v.array->capacity = src->v.array->count;
 
-			for (size_t i = 0; i < src->array->count; i++) {
-				if (!sol_value_copy(&dst->array->items[i], &src->array->items[i])) goto error;
+			for (size_t i = 0; i < src->v.array->count; i++) {
+				if (!sol_value_copy(&dst->v.array->items[i], &src->v.array->items[i])) goto error;
 
-				dst->array->count++;
+				dst->v.array->count++;
 			}
 		}
 		break;
 
 	case SOL_OBJECT:
-		if (!src->object) break;
+		if (!src->v.object) break;
 
-		dst->object = calloc(1, sizeof(*dst->object));
-		if (!dst->object) goto error;
+		dst->v.object = calloc(1, sizeof(*dst->v.object));
+		if (!dst->v.object) goto error;
 
-		if (src->object->count) {
-			dst->object->items = calloc(src->object->count, sizeof(*dst->object->items));
+		if (src->v.object->count) {
+			dst->v.object->items = calloc(src->v.object->count, sizeof(*dst->v.object->items));
 
-			if (!dst->object->items) goto error;
+			if (!dst->v.object->items) goto error;
 
-			dst->object->capacity = src->object->count;
+			dst->v.object->capacity = src->v.object->count;
 
-			for (size_t i = 0; i < src->object->count; i++) {
-				sol_entry *src_entry = &src->object->items[i];
-				sol_entry *dst_entry = &dst->object->items[i];
+			for (size_t i = 0; i < src->v.object->count; i++) {
+				sol_entry *src_entry = &src->v.object->items[i];
+				sol_entry *dst_entry = &dst->v.object->items[i];
 
-				dst_entry->key = strdup(src_entry->key);
+				dst_entry->key = sol_strdup(src_entry->key);
 				if (!dst_entry->key) goto error;
 
 				if (!sol_value_copy(&dst_entry->value, &src_entry->value)) goto error;
 
-				dst->object->count++;
+				dst->v.object->count++;
 			}
 		}
 		break;
@@ -301,15 +301,15 @@ size_t sol_value_memory_usage(const sol_value *value) {
 
 	switch (value->type) {
 	case SOL_STRING:
-		total += sol_string_memory_usage(&value->string);
+		total += sol_string_memory_usage(&value->v.string);
 		break;
 
 	case SOL_ARRAY:
-		total += sol_array_memory_usage(value->array);
+		total += sol_array_memory_usage(value->v.array);
 		break;
 
 	case SOL_OBJECT:
-		total += sol_object_memory_usage(value->object);
+		total += sol_object_memory_usage(value->v.object);
 		break;
 
 	default:
@@ -317,4 +317,13 @@ size_t sol_value_memory_usage(const sol_value *value) {
 	}
 
 	return total;
+}
+
+char *sol_strdup(const char *str) {
+	size_t len = strlen(str) + 1;
+	char *copy = malloc(len);
+
+	if (copy) memcpy(copy, str, len);
+
+	return copy;
 }

@@ -1,6 +1,8 @@
-# ☀️ SOL - **S**pelis's **O**bject **L**anguage
+# ☀️ SOL - *S*pelis's *O*bject *L*anguage
 
 `sol` is a lightweight data serialization library written in C. It provides a simple, human-readable language for storing and exchanging structured data.
+
+SOL supports C99, but is best used in C11+
 
 Inspired by JSON, SOL keeps the familiar data model while offering a more relaxed syntax.
 
@@ -70,6 +72,16 @@ SOL offers several syntactic conveniences:
 * **Duplicate keys:** Duplicate keys are allowed, though they only make your life harder.
 
 SOL can also read (at least most) JSON data. That's pretty neat.
+
+## Compatibility
+
+As mentioned, SOL supports C99, but the takeaway is that you lose:
+
+* `sol_get_value`
+* `sol_set_value`
+* `sol_new_value`
+
+They're not all that important.
 
 ## Installation
 

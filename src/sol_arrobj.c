@@ -8,7 +8,7 @@ static sol_entry *sol_object_find(sol_object *object, const char *key) {
 	uint64_t hash = sol_hash(key);
 	size_t index = hash % object->table_capacity;
 
-	while (object->table[index].occupied) {
+	while (object->table[index].index != SOL_HASH_EMPTY) {
 		sol_hash_entry *entry = &object->table[index];
 
 		if (entry->hash == hash && strcmp(object->items[entry->index].key, key) == 0)
@@ -28,13 +28,12 @@ static bool sol_object_rehash(sol_object *object, size_t capacity) {
 		uint64_t hash = sol_hash(object->items[i].key);
 		size_t slot = hash & (capacity - 1);
 
-		while (table[slot].occupied)
+		while (table[slot].index != SOL_HASH_EMPTY)
 			slot = (slot + 1) & (capacity - 1);
 
 		table[slot] = (sol_hash_entry){
 		  .hash = hash,
 		  .index = i,
-		  .occupied = true,
 		};
 	}
 
@@ -61,13 +60,12 @@ static bool sol_object_hash_insert(sol_object *object, size_t index) {
 	uint64_t hash = sol_hash(object->items[index].key);
 	size_t slot = hash & (object->table_capacity - 1);
 
-	while (object->table[slot].occupied)
+	while (object->table[slot].index != SOL_HASH_EMPTY)
 		slot = (slot + 1) & (object->table_capacity - 1);
 
 	object->table[slot] = (sol_hash_entry){
 	  .hash = hash,
 	  .index = index,
-	  .occupied = true,
 	};
 
 	return true;
@@ -145,7 +143,7 @@ bool sol_object_set(sol_object *object, const char *key, sol_value *value) {
 		return true;
 	}
 
-	char *key_copy = strdup(key);
+	char *key_copy = sol_strdup(key);
 	if (!key_copy) return false;
 
 	if (object->count == object->capacity) {
