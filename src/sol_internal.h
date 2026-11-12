@@ -2,6 +2,10 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define SOL_HASH_EMPTY UINT64_MAX
 
 struct sol_array {
 	sol_value *items;
@@ -12,7 +16,6 @@ struct sol_array {
 typedef struct {
 	uint64_t hash;
 	size_t index;
-	bool occupied;
 } sol_hash_entry;
 
 struct sol_object {
@@ -35,7 +38,7 @@ struct sol_value {
 		char character;
 		sol_array *array;
 		sol_object *object;
-	};
+	} v;
 };
 
 struct sol_entry {
@@ -131,3 +134,5 @@ bool sol_parser_advance(sol_parser *p, sol_error *);
 char *sol_token_copy(sol_token tok);
 bool sol_parser_match(sol_parser *p, sol_token_type type, sol_error *);
 bool sol_parser_expect(sol_parser *p, sol_token_type type, sol_error *);
+
+char *sol_strdup(const char *str);

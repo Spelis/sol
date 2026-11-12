@@ -4,7 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-sol_value *sol_value_new_null() {
+sol_value *sol_value_new_null(void) {
 	sol_value *v = malloc(sizeof(sol_value));
 	v->type = SOL_NULL;
 	return v;
@@ -13,14 +13,14 @@ sol_value *sol_value_new_null() {
 sol_value *sol_value_new_int(long long value) {
 	sol_value *v = malloc(sizeof(sol_value));
 	v->type = SOL_INTEGER;
-	v->integer = value;
+	v->v.integer = value;
 	return v;
 }
 
 sol_value *sol_value_new_float(double value) {
 	sol_value *v = malloc(sizeof(sol_value));
 	v->type = SOL_FLOAT;
-	v->floating = value;
+	v->v.floating = value;
 	return v;
 }
 
@@ -31,25 +31,25 @@ sol_value *sol_value_new_str(const char *value) {
 	if (!v) return NULL;
 
 	v->type = SOL_STRING;
-	v->string.length = strlen(value);
-	v->string.data = malloc(v->string.length + 1);
+	v->v.string.length = strlen(value);
+	v->v.string.data = malloc(v->v.string.length + 1);
 
-	strcpy(v->string.data, value);
+	strcpy(v->v.string.data, value);
 
 	return v;
 }
 
 sol_value *sol_value_new_char(char value) {
 	sol_value *v = malloc(sizeof(sol_value));
-	v->type = SOL_FLOAT;
-	v->character = value;
+	v->type = SOL_CHARACTER;
+	v->v.character = value;
 	return v;
 }
 
 sol_value *sol_value_new_bool(bool value) {
 	sol_value *v = malloc(sizeof(sol_value));
 	v->type = SOL_BOOL;
-	v->boolean = value;
+	v->v.boolean = value;
 	return v;
 }
 
@@ -148,7 +148,7 @@ sol_value *sol_value_new_arr(const char *types, ...) {
 	va_end(args);
 
 	v->type = SOL_ARRAY;
-	v->array = a;
+	v->v.array = a;
 
 	return v;
 
@@ -156,7 +156,7 @@ error:
 	va_end(args);
 	sol_value temporary = {
 	  .type = SOL_ARRAY,
-	  .array = a,
+	  .v.array = a,
 	};
 
 	sol_value_free(&temporary);
@@ -234,7 +234,7 @@ sol_value *sol_value_new_obj(const char *types, ...) {
 	va_end(args);
 
 	v->type = SOL_OBJECT;
-	v->object = o;
+	v->v.object = o;
 	return v;
 
 error:
@@ -243,7 +243,7 @@ error:
 
 		sol_value temporary = {
 		  .type = SOL_OBJECT,
-		  .object = o,
+		  .v.object = o,
 		};
 
 		sol_value_free(&temporary);

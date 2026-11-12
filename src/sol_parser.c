@@ -63,7 +63,7 @@ bool sol_parse_value(sol_parser *p, sol_value *out, sol_error *error) {
 
 		*out = (sol_value){
 		  .type = SOL_STRING,
-		  .string = string,
+		  .v.string = string,
 		};
 
 		sol_parser_advance(p, error);
@@ -152,7 +152,7 @@ bool sol_parse_number(sol_parser *p, sol_value *out, sol_error *error) {
 
 		*out = (sol_value){
 		  .type = SOL_INTEGER,
-		  .integer = value,
+		  .v.integer = value,
 		};
 	} else {
 		double value = strtod(text, &end);
@@ -167,7 +167,7 @@ bool sol_parse_number(sol_parser *p, sol_value *out, sol_error *error) {
 
 		*out = (sol_value){
 		  .type = SOL_FLOAT,
-		  .floating = value,
+		  .v.floating = value,
 		};
 	}
 
@@ -186,14 +186,14 @@ bool sol_parse_primitive(sol_parser *p, sol_value *out, sol_error *error) {
 	case SOL_TOK_FALSE:
 		*out = (sol_value){
 		  .type = SOL_BOOL,
-		  .boolean = p->current.type == SOL_TOK_TRUE,
+		  .v.boolean = p->current.type == SOL_TOK_TRUE,
 		};
 		break;
 
 	case SOL_TOK_CHARACTER:
 		*out = (sol_value){
 		  .type = SOL_CHARACTER,
-		  .character = p->current.character,
+		  .v.character = p->current.character,
 		};
 		break;
 
@@ -244,6 +244,7 @@ bool sol_decode_string(sol_token token, sol_string *out, sol_error *error) {
 }
 
 bool sol_parse_array(sol_parser *p, sol_value *out, sol_error *error) {
+	sol_value temporary = {0};
 	sol_array *array = calloc(1, sizeof(*array));
 
 	if (!array) return false;
@@ -280,15 +281,15 @@ bool sol_parse_array(sol_parser *p, sol_value *out, sol_error *error) {
 
 	*out = (sol_value){
 	  .type = SOL_ARRAY,
-	  .array = array,
+	  .v.array = array,
 	};
 
 	return true;
 
 error:
-	sol_value temporary = {
+	temporary = (sol_value){
 	  .type = SOL_ARRAY,
-	  .array = array,
+	  .v.array = array,
 	};
 
 	sol_value_free(&temporary);
@@ -316,6 +317,7 @@ static char *sol_parse_key(sol_parser *p, sol_error *error) {
 }
 
 bool sol_parse_object(sol_parser *p, sol_value *out, sol_error *error) {
+	sol_value temporary = {0};
 	sol_object *object = calloc(1, sizeof(*object));
 
 	if (!object) return false;
@@ -359,15 +361,15 @@ bool sol_parse_object(sol_parser *p, sol_value *out, sol_error *error) {
 
 	*out = (sol_value){
 	  .type = SOL_OBJECT,
-	  .object = object,
+	  .v.object = object,
 	};
 
 	return true;
 
 error:
-	sol_value temporary = {
+	temporary = (sol_value){
 	  .type = SOL_OBJECT,
-	  .object = object,
+	  .v.object = object,
 	};
 
 	sol_value_free(&temporary);
