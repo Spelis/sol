@@ -16,7 +16,9 @@ int main(void) {
 	}
 
 	if (sol_value_type(v) == SOL_ARRAY) {
-		const sol_array *arr = sol_get_value(sol_array *, v);
+		sol_array *arr = sol_get_value(sol_array *, v);
+
+		sol_array_set(arr, 2, sol_new_value(char *, "SOL"));
 
 		for (size_t i = 0; i < sol_array_size(arr); i++) {
 			const sol_value *val = sol_array_get(arr, i);
