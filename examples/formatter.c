@@ -1,73 +1,100 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 #define SOL_FORMAT_IMPL
-#include "../extras/sol_format.h"
 #include "sol.h"
 
 char *read_file(FILE *file) {
-  if (!file)
-    return NULL;
+	if (!file) return NULL;
 
-  size_t capacity = 4096;
-  size_t length = 0;
+	size_t capacity = 4096;
+	size_t length = 0;
 
-  char *buffer = malloc(capacity);
-  if (!buffer)
-    return NULL;
+	char *buffer = malloc(capacity);
+	if (!buffer) return NULL;
 
-  for (;;) {
-    if (length + 1 >= capacity) {
-      capacity *= 2;
+	for (;;) {
+		if (length + 1 >= capacity) {
+			capacity *= 2;
 
-      char *tmp = realloc(buffer, capacity);
-      if (!tmp) {
-        free(buffer);
-        return NULL;
-      }
+			char *tmp = realloc(buffer, capacity);
+			if (!tmp) {
+				free(buffer);
+				return NULL;
+			}
 
-      buffer = tmp;
-    }
+			buffer = tmp;
+		}
 
-    size_t n = fread(buffer + length, 1, capacity - length - 1, file);
-    length += n;
+		size_t n = fread(buffer + length, 1, capacity - length - 1, file);
+		length += n;
 
-    if (n == 0) {
-      if (ferror(file)) {
-        free(buffer);
-        return NULL;
-      }
+		if (n == 0) {
+			if (ferror(file)) {
+				free(buffer);
+				return NULL;
+			}
 
-      break;
-    }
-  }
+			break;
+		}
+	}
 
-  buffer[length] = '\0';
-  return buffer;
+	buffer[length] = '\0';
+	return buffer;
 }
 
-int main(void) {
-  char *source = read_file(stdin);
+int main(int argc, char *argv[]) {
+	sol_fmt_options opts;
+	bool opts_set = false;
 
-  sol_value *val = NULL;
-  sol_error *err = NULL;
+	for (int i = 0; i < argc; i++) {
+		char *a = argv[i];
 
-  if (!sol_parse(source, &val, err)) {
-    if (err) {
-      sol_print_error(*err);
-      sol_free_error(*err);
-    }
-    return 1;
-  }
+		if (strcmp(a, "-def") == 0) {
+			opts = SOL_FORMAT_DEFAULT;
+			opts_set = true;
+		} else if (strcmp(a, "-mini") == 0) {
+			opts = SOL_FORMAT_MINI;
+			opts_set = true;
+		} else if (strcmp(a, "-json") == 0) {
+			opts = SOL_FORMAT_JSON;
+			opts_set = true;
+		}
+	}
 
-  char *fmt = sol_format(val, &SOL_FORMAT_JSON);
+	if (!opts_set) {
+		fprintf(stderr, "Use one of -def, -mini, -json\n");
+		return 1;
+	}
 
-  if (!fmt) {
-    free(source);
-    sol_free(val);
-    return 1;
-  }
-  puts(fmt);
+	char *source = read_file(stdin);
 
-  free(fmt);
-  free(source);
-  sol_free(val);
-  return 0;
+	if (!source) {
+		return 1;
+	}
+
+	sol_value *val = NULL;
+	sol_error *err = NULL;
+
+	if (!sol_parse(source, &val, err)) {
+		if (err) {
+			sol_print_error(*err);
+			sol_free_error(*err);
+		}
+		return 1;
+	}
+
+	char *fmt = sol_stringify(val, &opts);
+
+	if (!fmt) {
+		free(source);
+		sol_free(val);
+		return 1;
+	}
+	puts(fmt);
+
+	free(fmt);
+	free(source);
+	sol_free(val);
+	return 0;
 }
