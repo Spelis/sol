@@ -10,14 +10,14 @@ extern "C" {
 #include <stdio.h>
 
 typedef enum {
-	SOL_NULL,
-	SOL_BOOL,
-	SOL_INTEGER,
-	SOL_FLOAT,
-	SOL_STRING,
-	SOL_CHARACTER,
-	SOL_ARRAY,
-	SOL_OBJECT,
+  SOL_NULL,
+  SOL_BOOL,
+  SOL_INTEGER,
+  SOL_FLOAT,
+  SOL_STRING,
+  SOL_CHARACTER,
+  SOL_ARRAY,
+  SOL_OBJECT,
 } sol_type;
 
 // Opaque type declarations
@@ -28,54 +28,54 @@ typedef struct sol_value sol_value;
 
 // Simple length based string
 typedef struct {
-	char *data;
-	size_t length;
+  char *data;
+  size_t length;
 } sol_string;
 
 typedef enum {
-	SOL_ERR_NONE,
-	SOL_ERR_UNEXPECTED,
-	SOL_ERR_OBJ_NOKEY,
-	SOL_ERR_OOM,
-	SOL_ERR_INVALID_ARGUMENT,
-	SOL_ERR_INVALID_NUMBER,
-	SOL_ERR_INVALID_STRING,
-	SOL_ERR_INVALID_TOKEN,
-	SOL_ERR_INVALID_ESCAPE,
-	SOL_ERR_INVALID_CHARACTER,
-	SOL_ERR_UNTERMINATED_STRING,
-	SOL_ERR_WRONG_TYPE
+  SOL_ERR_NONE,
+  SOL_ERR_UNEXPECTED,
+  SOL_ERR_OBJ_NOKEY,
+  SOL_ERR_OOM,
+  SOL_ERR_INVALID_ARGUMENT,
+  SOL_ERR_INVALID_NUMBER,
+  SOL_ERR_INVALID_STRING,
+  SOL_ERR_INVALID_TOKEN,
+  SOL_ERR_INVALID_ESCAPE,
+  SOL_ERR_INVALID_CHARACTER,
+  SOL_ERR_UNTERMINATED_STRING,
+  SOL_ERR_WRONG_TYPE
 } sol_error_type;
 
 typedef struct {
-	sol_error_type type;
-	char *message;
+  sol_error_type type;
+  char *message;
 } sol_error;
 
 // Formatter
 // =========
 
 typedef struct {
-	const char *key_value_separator;
-	const char *separator;
+  const char *key_value_separator;
+  const char *separator;
 
-	const char *indent;
-	const char *newline;
+  const char *indent;
+  const char *newline;
 
-	bool quote_keys;
-	bool trailing_separator;
+  bool quote_keys;
+  bool trailing_separator;
 } sol_fmt_options;
 
 typedef struct {
-	char *data;
-	size_t length;
-	size_t capacity;
+  char *data;
+  size_t length;
+  size_t capacity;
 
-	unsigned int indent;
+  unsigned int indent;
 
-	const sol_fmt_options *options;
+  const sol_fmt_options *options;
 
-	bool failed;
+  bool failed;
 } sol_fmt_writer;
 
 // Standard format settings
@@ -130,6 +130,8 @@ bool sol_object_set(sol_object *object, const char *key, sol_value *value);
 bool sol_object_del(sol_object *object, const char *key);
 // Delete an entry at an index.
 bool sol_object_deli(sol_object *object, size_t index);
+// Check if an object has a key.
+bool sol_object_haskey(sol_object *object, const char *key);
 
 // OBJECT KEYS
 // ===========
@@ -149,7 +151,7 @@ void *sol_value_get_null(const sol_value *, sol_error *);
 bool sol_value_get_bool(const sol_value *, sol_error *);     // get a boolean
 long long sol_value_get_int(const sol_value *, sol_error *); // get an integer
 double sol_value_get_float(const sol_value *,
-                           sol_error *);                      // get a floating point number
+                           sol_error *); // get a floating point number
 sol_string sol_value_get_str(const sol_value *, sol_error *); // get a string
 char sol_value_get_char(const sol_value *, sol_error *);      // get a character
 sol_array *sol_value_get_arr(const sol_value *, sol_error *); // get an array
@@ -186,65 +188,65 @@ void sol_value_set_obj(sol_value *, sol_object *value);
 #if __STDC_VERSION__ >= 201112L
 
 // prettier value getter
-#define sol_get_value_expr(expr, value)                                                            \
-	_Generic((expr),                                                                                 \
-	  int: sol_value_get_int,                                                                        \
-	  long: sol_value_get_int,                                                                       \
-	  long long: sol_value_get_int,                                                                  \
-                                                                                                   \
-	  double: sol_value_get_float,                                                                   \
-	  float: sol_value_get_float,                                                                    \
-                                                                                                   \
-	  char *: sol_value_get_str,                                                                     \
-	  const char *: sol_value_get_str,                                                               \
-	  sol_string: sol_value_get_str,                                                                 \
-	  char: sol_value_get_char,                                                                      \
-                                                                                                   \
-	  bool: sol_value_get_bool,                                                                      \
-                                                                                                   \
-	  sol_array *: sol_value_get_arr,                                                                \
-	  sol_object *: sol_value_get_obj)(value, NULL)
+#define sol_get_value_expr(expr, value)                                        \
+  _Generic((expr),                                                             \
+      int: sol_value_get_int,                                                  \
+      long: sol_value_get_int,                                                 \
+      long long: sol_value_get_int,                                            \
+                                                                               \
+      double: sol_value_get_float,                                             \
+      float: sol_value_get_float,                                              \
+                                                                               \
+      char *: sol_value_get_str,                                               \
+      const char *: sol_value_get_str,                                         \
+      sol_string: sol_value_get_str,                                           \
+      char: sol_value_get_char,                                                \
+                                                                               \
+      bool: sol_value_get_bool,                                                \
+                                                                               \
+      sol_array *: sol_value_get_arr,                                          \
+      sol_object *: sol_value_get_obj)(value, NULL)
 
 #define sol_get_value(type, value) sol_get_value_expr((type){0}, value)
 
-#define sol_new_value(type, ...)                                                                   \
-	_Generic(((type){0}),                                                                            \
-	  int: sol_value_new_int,                                                                        \
-	  long: sol_value_new_int,                                                                       \
-	  long long: sol_value_new_int,                                                                  \
-                                                                                                   \
-	  double: sol_value_new_float,                                                                   \
-	  float: sol_value_new_float,                                                                    \
-                                                                                                   \
-	  char *: sol_value_new_str,                                                                     \
-	  const char *: sol_value_new_str,                                                               \
-	  sol_string: sol_value_new_str,                                                                 \
-	  char: sol_value_new_char,                                                                      \
-                                                                                                   \
-	  bool: sol_value_new_bool,                                                                      \
-                                                                                                   \
-	  sol_array *: sol_value_new_arr,                                                                \
-	  sol_object *: sol_value_new_obj)(__VA_ARGS__)
+#define sol_new_value(type, ...)                                               \
+  _Generic(((type){0}),                                                        \
+      int: sol_value_new_int,                                                  \
+      long: sol_value_new_int,                                                 \
+      long long: sol_value_new_int,                                            \
+                                                                               \
+      double: sol_value_new_float,                                             \
+      float: sol_value_new_float,                                              \
+                                                                               \
+      char *: sol_value_new_str,                                               \
+      const char *: sol_value_new_str,                                         \
+      sol_string: sol_value_new_str,                                           \
+      char: sol_value_new_char,                                                \
+                                                                               \
+      bool: sol_value_new_bool,                                                \
+                                                                               \
+      sol_array *: sol_value_new_arr,                                          \
+      sol_object *: sol_value_new_obj)(__VA_ARGS__)
 
-#define sol_set_value(type, value, ...)                                                            \
-	_Generic(((type){0}),                                                                            \
-	  void *: sol_value_set_null,                                                                    \
-	  int: sol_value_set_int,                                                                        \
-	  long: sol_value_set_int,                                                                       \
-	  long long: sol_value_set_int,                                                                  \
-                                                                                                   \
-	  double: sol_value_set_float,                                                                   \
-	  float: sol_value_set_float,                                                                    \
-                                                                                                   \
-	  char *: sol_value_set_str,                                                                     \
-	  const char *: sol_value_set_str,                                                               \
-	  sol_string: sol_value_set_str,                                                                 \
-	  char: sol_value_set_char,                                                                      \
-                                                                                                   \
-	  bool: sol_value_set_bool,                                                                      \
-                                                                                                   \
-	  sol_array *: sol_value_set_arr,                                                                \
-	  sol_object *: sol_value_set_obj)(value, __VA_ARGS__)
+#define sol_set_value(type, value, ...)                                        \
+  _Generic(((type){0}),                                                        \
+      void *: sol_value_set_null,                                              \
+      int: sol_value_set_int,                                                  \
+      long: sol_value_set_int,                                                 \
+      long long: sol_value_set_int,                                            \
+                                                                               \
+      double: sol_value_set_float,                                             \
+      float: sol_value_set_float,                                              \
+                                                                               \
+      char *: sol_value_set_str,                                               \
+      const char *: sol_value_set_str,                                         \
+      sol_string: sol_value_set_str,                                           \
+      char: sol_value_set_char,                                                \
+                                                                               \
+      bool: sol_value_set_bool,                                                \
+                                                                               \
+      sol_array *: sol_value_set_arr,                                          \
+      sol_object *: sol_value_set_obj)(value, __VA_ARGS__)
 
 #endif
 

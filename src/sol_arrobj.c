@@ -252,3 +252,13 @@ bool sol_array_del(sol_array *array, size_t idx) {
 
 	return true;
 }
+
+bool sol_object_haskey(sol_object *object, const char *key) {
+	if (!object || !key || !value) return false;
+
+	sol_entry *entry = sol_object_find(object, key);
+
+	if (entry) {
+		return true;
+	}
+}
