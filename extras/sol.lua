@@ -1,9 +1,4 @@
----@version JIT
--- requires LuaJIT
-
-if not jit or not jit.version then
-	error("SOL requires LuaJIT. Standard Lua is not supported.\n")
-end
+-- requires LuaJIT or a decent external FFI implementation
 
 local ffi = require("ffi")
 
