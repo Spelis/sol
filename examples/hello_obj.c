@@ -1,4 +1,5 @@
 #include "sol.h"
+#include <stdio.h>
 
 int main(void) {
 	const char source[] = "{Hello \"World!\"}";

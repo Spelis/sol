@@ -1,4 +1,5 @@
 #include "sol.h"
+#include <stdio.h>
 #include <stdlib.h>
 
 int main(void) {
@@ -31,6 +32,8 @@ int main(void) {
 		const sol_value *n = sol_entry_value(e);
 		sol_type t = sol_value_type(n);
 
+		sol_string s;
+
 		switch (t) {
 		case SOL_NULL:
 			printf("%s : NULL\n", sol_entry_key(e));
@@ -45,7 +48,7 @@ int main(void) {
 			printf("%s : %f\n", sol_entry_key(e), sol_get_value(float, n));
 			break;
 		case SOL_STRING:
-			sol_string s = sol_get_value(sol_string, n);
+			s = sol_get_value(sol_string, n);
 			printf("%s : \"%.*s\"\n", sol_entry_key(e), (int)s.length, s.data);
 			break;
 		case SOL_CHARACTER:

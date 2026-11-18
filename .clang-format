@@ -1,0 +1,30 @@
+BasedOnStyle: LLVM
+
+BreakBeforeBraces: Attach
+
+UseTab: ForIndentation
+IndentWidth: 4
+TabWidth: 2
+ContinuationIndentWidth: 4
+
+AllowShortFunctionsOnASingleLine: None
+AllowShortBlocksOnASingleLine: Never
+AllowShortIfStatementsOnASingleLine: Never
+
+BinPackArguments: true
+BinPackParameters: true
+AlignAfterOpenBracket: Align
+
+ColumnLimit: 100
+
+PointerAlignment: Right
+SpaceBeforeParens: ControlStatements
+SortIncludes: Never
+
+AllowShortLoopsOnASingleLine: false
+AllowShortCaseLabelsOnASingleLine: false
+
+BreakBeforeBinaryOperators: None
+DerivePointerAlignment: false
+
+SpaceAfterCStyleCast: false

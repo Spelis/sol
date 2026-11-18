@@ -1,4 +1,5 @@
 #include "sol.h"
+#include <stdio.h>
 
 int main(void) {
 	sol_value *v = sol_new_value(sol_array *, "iiiiiiiii", 12, 23, 34, 45, 56, 67, 78, 89, 90);

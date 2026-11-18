@@ -1,4 +1,4 @@
-#define SOL_FORMAT_IMPL
+#include <stdio.h>
 #include "sol.h"
 #include <stdlib.h>
 
