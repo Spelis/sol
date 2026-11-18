@@ -1,4 +1,5 @@
 #include "sol.h"
+#include <stdio.h>
 
 const char source[] = "{\n"
                       "// Primitive values\n"
@@ -152,27 +153,27 @@ const char source[] = "{\n"
                       "}";
 
 int main(void) {
-	sol_value *v;
-	sol_error *e = NULL;
-	bool success = sol_parse(source, &v, e);
+		sol_value *v;
+		sol_error *e = NULL;
+		bool success = sol_parse(source, &v, e);
 
-	if (!success) {
-		sol_print_error(*e);
-		sol_free_error(*e);
-		return 1;
-	}
-
-	if (sol_value_is(v, SOL_OBJECT)) {
-		sol_object *obj = sol_get_value(sol_object *, v);
-
-		sol_value *ent = sol_object_get(obj, "Hello");
-
-		if (sol_value_is(ent, SOL_STRING)) {
-			sol_string s = sol_get_value(char *, ent);
-			printf("Hello, %.*s\n", (int)s.length, s.data);
+		if (!success) {
+				sol_print_error(*e);
+				sol_free_error(*e);
+				return 1;
 		}
-	}
 
-	sol_free(v);
-	return 0;
+		if (sol_value_is(v, SOL_OBJECT)) {
+				sol_object *obj = sol_get_value(sol_object *, v);
+
+				sol_value *ent = sol_object_get(obj, "Hello");
+
+				if (sol_value_is(ent, SOL_STRING)) {
+						sol_string s = sol_get_value(char *, ent);
+						printf("Hello, %.*s\n", (int)s.length, s.data);
+				}
+		}
+
+		sol_free(v);
+		return 0;
 }

@@ -1,4 +1,5 @@
 #include "sol.h"
+#include <stdio.h>
 
 // this example works entirely in C99.
 

@@ -1,4 +1,4 @@
-# ☀️ SOL - *S*pelis's *O*bject *L*anguage
+# ☀️ SOL - Spelis's Object Language
 
 `sol` is a lightweight data serialization library written in C. It provides a simple, human-readable language for storing and exchanging structured data.
 
@@ -85,24 +85,17 @@ They're not all that important.
 
 ## Installation
 
-Compile the libraries:
 ```sh
-make libsol
+meson setup build --prefix=/usr
+meson compile -C build
+meson install -C build
 ```
 
-Choose either `libsol.a` (static) or `libsol.so` (shared) from `build/`.
+Then use `#include <sol.h>` in your C files.
 
-Copy `build/sol.h` into your project's include directory and link against the chosen library.
+And `${pkg-config --cflags --libs sol}` in your compile command.
 
-## Examples
-
-You can build all examples automatically with:
-
-```sh
-make examples
-```
-
-And run them from `build/examples/`
+Examples get built as `build/ex_*`
 
 ## [API Reference](https://git.spelis.li/Spelis/sol/wiki/API-Reference)
 
