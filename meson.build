@@ -4,6 +4,7 @@ project(
   version: '1.1.0',
   default_options: [
     'c_std=c11',
+    'cpp_std=c++11',
     'warning_level=3',
   ],
 )
@@ -49,26 +50,5 @@ pkg.generate(
 
 fs = import('fs')
 
-examples = files(
-  'examples/c99.c',
-  'examples/create_arr.c',
-  'examples/create_obj.c',
-  'examples/formatter.c',
-  'examples/hello_arr.c',
-  'examples/hello_obj.c',
-  'examples/json.c',
-  'examples/test_cases.c',
-  'examples/test_object.c',
-)
-
-foreach example : examples
-  name = fs.stem(fs.name(example))
-
-  executable(
-    'ex_' + name,
-    example,
-    include_directories: inc,
-    link_with: sol_static,
-    install: false,
-  )
-endforeach
+subdir('examples')
+subdir('test')

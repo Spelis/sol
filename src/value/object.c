@@ -236,7 +236,8 @@ bool sol_object_haskey(sol_object *object, const char *key) {
 
 		sol_entry *entry = sol_object_find(object, key);
 
-		if (entry) {
+		if (entry)
 				return true;
-		}
+
+		return false;
 }

@@ -164,12 +164,12 @@ int main(void) {
 		}
 
 		if (sol_value_is(v, SOL_OBJECT)) {
-				sol_object *obj = sol_get_value(sol_object *, v);
+				sol_object *obj = sol_get_value(sol_object *, v, NULL);
 
 				sol_value *ent = sol_object_get(obj, "Hello");
 
 				if (sol_value_is(ent, SOL_STRING)) {
-						sol_string s = sol_get_value(char *, ent);
+						sol_string s = sol_get_value(char *, ent, NULL);
 						printf("Hello, %.*s\n", (int)s.length, s.data);
 				}
 		}
