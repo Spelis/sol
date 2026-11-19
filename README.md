@@ -1,3 +1,5 @@
+![banner](banner.png)
+
 # ☀️ SOL - Spelis's Object Language
 
 `sol` is a lightweight data serialization library written in C. It provides a simple, human-readable language for storing and exchanging structured data.
@@ -95,7 +97,7 @@ Then use `#include <sol.h>` in your C files.
 
 And `${pkg-config --cflags --libs sol}` in your compile command.
 
-Examples get built as `build/ex_*`
+Examples get built in `build/examples/`
 
 ## [API Reference](https://git.spelis.li/Spelis/sol/wiki/API-Reference)
 

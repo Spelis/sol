@@ -3,32 +3,32 @@
 #include <stdlib.h>
 
 static const char *source =
-  "{\"string\":\"Hello, "
-  "World!\",\"int\":123,\"float\":12.34,\"bool\":true,\"nil\":null,\"list\":["
-  "\"Hi\",234,34.98],\"object\":{\"member\":\"I'm a member!\"}}";
+    "{\"string\":\"Hello, "
+    "World!\",\"int\":123,\"float\":12.34,\"bool\":true,\"nil\":null,\"list\":["
+    "\"Hi\",234,34.98],\"object\":{\"member\":\"I'm a member!\"}}";
 
 int main(void) {
-	sol_value *v = NULL;
-	sol_error *e = NULL;
+		sol_value *v = NULL;
+		sol_error *e = NULL;
 
-	if (!sol_parse(source, &v, e)) {
-		if (e) {
-			sol_print_error(*e);
-			sol_free_error(*e);
+		if (!sol_parse(source, &v, e)) {
+				if (e) {
+						sol_print_error(*e);
+						sol_free_error(*e);
+				}
+				return 1;
 		}
-		return 1;
-	}
 
-	char *fmt = sol_stringify(v, &SOL_FORMAT_JSON);
-	if (!fmt) {
+		char *fmt = sol_stringify(v, &SOL_FORMAT_JSON);
+		if (!fmt) {
+				sol_free(v);
+				return 1;
+		}
+
+		puts(fmt);
+
+		free(fmt);
 		sol_free(v);
-		return 1;
-	}
 
-	puts(fmt);
-
-	free(fmt);
-	sol_free(v);
-
-	return 0;
+		return 0;
 }
