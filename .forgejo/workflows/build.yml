@@ -36,7 +36,7 @@ jobs:
         uses: https://code.forgejo.org/actions/forgejo-release@v2
         with:
           direction: upload
-          tag: sol-g${{ steps.commit.outputs.hash }}
+          tag: sol_${{ steps.commit.outputs.hash }}
           title: SOL git@${{ steps.commit.outputs.hash }}
           release-dir: dist
           prerelease: true
