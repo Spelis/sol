@@ -1,7 +1,7 @@
 project(
   'sol',
   ['c', 'cpp'],
-  version: '1.1.0',
+  version: '1.2.0',
   default_options: [
     'c_std=c11',
     'cpp_std=c++11',
@@ -33,15 +33,21 @@ sources = files(
 
 inc = include_directories('src')
 
-sol_shared = shared_library('sol', sources, include_directories: inc, install: true)
-sol_static = static_library('sol', sources, include_directories: inc, install: true)
+sol_lib = both_libraries(
+  'sol',
+  sources,
+  include_directories: inc,
+  version: meson.project_version(),
+  soversion: '1',
+  install: true,
+)
 
-install_headers('src/sol.h')
+install_headers('src/sol.h', 'src/sol.hpp')
 
 pkg = import('pkgconfig')
 
 pkg.generate(
-  sol_shared,
+  sol_lib,
   name: 'sol',
   description: 'SOL serialization library',
   version: meson.project_version(),

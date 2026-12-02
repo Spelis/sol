@@ -1,4 +1,5 @@
 #include <sol.h>
+#include <stdbool.h>
 #include <string.h>
 
 int main(void) {

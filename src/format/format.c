@@ -43,7 +43,7 @@ char *sol_stringify(sol_value *val, const sol_fmt_options *opts) {
 		    .length = 0,
 		    .capacity = 0,
 		    .indent = 0,
-		    .options = opts ? opts : &SOL_FORMAT_JSON,
+		    .options = opts ? opts : &SOL_FORMAT_DEFAULT,
 		    .failed = false,
 		};
 

@@ -24,11 +24,11 @@ struct sol_value {
 		sol_type type;
 
 		union {
-				bool boolean;
-				long long integer;
-				double floating;
+				sol_bool boolean;
+				sol_int integer;
+				sol_float floating;
 				sol_string string;
-				char character;
+				sol_char character;
 				sol_array *array;
 				sol_object *object;
 		} v;

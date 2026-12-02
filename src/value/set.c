@@ -55,7 +55,7 @@ void sol_value_set_char(sol_value *v, char value) {
 		v->v.character = value;
 }
 
-void sol_value_set_bool(sol_value *v, bool value) {
+void sol_value_set_bool(sol_value *v, sol_bool value) {
 		if (!v)
 				return;
 

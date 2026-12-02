@@ -1,0 +1,66 @@
+#include "sol.h"
+#include "case.h"
+
+#include <stdio.h>
+#include <string.h>
+
+int main(void) {
+		int failures = 0;
+
+		case_res res;
+
+		TEST_VALUE("[]", sol_array_size(sol_value_get_arr(res.v, NULL)) == 0);
+
+		TEST_VALUE("{}", sol_object_size(sol_value_get_obj(res.v, NULL)) == 0);
+
+		TEST_VALUE("\"Hello, World!\"",
+		           strcmp(sol_value_get_str(res.v, NULL).data, "Hello, World!") == 0);
+
+		TEST_VALUE("12345", sol_value_get_int(res.v, NULL) == 12345);
+
+		TEST_VALUE("1_000_000", sol_value_get_int(res.v, NULL) == 1000000);
+
+		TEST_VALUE("-12345", sol_value_get_int(res.v, NULL) == -12345);
+
+		TEST_VALUE("3.14159", sol_value_get_float(res.v, NULL) > 3.14158 &&
+		                          sol_value_get_float(res.v, NULL) < 3.14160);
+
+		TEST_VALUE(".123454321", sol_value_get_float(res.v, NULL) > 0.12345 &&
+		                             sol_value_get_float(res.v, NULL) < 0.12346);
+
+		TEST_VALUE("1.", sol_value_get_float(res.v, NULL) == 1.0);
+
+		TEST_VALUE("-.123454321", sol_value_get_float(res.v, NULL) < -0.12345 &&
+		                              sol_value_get_float(res.v, NULL) > -0.12346);
+
+		TEST_VALUE("1.25e-10", sol_value_get_float(res.v, NULL) > 1.24e-10 &&
+		                           sol_value_get_float(res.v, NULL) < 1.26e-10);
+
+		TEST_VALUE("0xFF", sol_value_get_int(res.v, NULL) == 255);
+
+		TEST_VALUE("0b101010", sol_value_get_int(res.v, NULL) == 42);
+
+		TEST_VALUE("0o755", sol_value_get_int(res.v, NULL) == 493);
+
+		TEST_VALUE("-0xFF", sol_value_get_int(res.v, NULL) == -255);
+
+		TEST_VALUE("-0b101010", sol_value_get_int(res.v, NULL) == -42);
+
+		TEST_VALUE("-0o755", sol_value_get_int(res.v, NULL) == -493);
+
+		TEST_VALUE("true", sol_value_get_bool(res.v, NULL) == true);
+
+		TEST_VALUE("null", sol_value_is(res.v, SOL_NULL));
+
+		TEST_VALUE("'!", sol_value_get_char(res.v, NULL) == '!');
+
+		TEST_VALUE("'\\n", sol_value_get_char(res.v, NULL) == '\n');
+
+		TEST_VALUE("0", sol_value_get_int(res.v, NULL) == 0);
+
+		TEST_VALUE("-0", sol_value_get_int(res.v, NULL) == 0);
+
+		TEST_VALUE("+123", sol_value_get_int(res.v, NULL) == 123);
+
+		return failures;
+}

@@ -1,4 +1,5 @@
 #include "sol.h"
+#include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -39,7 +40,8 @@ int main(void) {
 						printf("%s : NULL\n", sol_entry_key(e));
 						break;
 				case SOL_BOOL:
-						printf("%s : %s\n", sol_entry_key(e), sol_get_value(bool, n, NULL) ? "true" : "false");
+						printf("%s : %s\n", sol_entry_key(e),
+						       sol_get_value(sol_bool, n, NULL) ? "true" : "false");
 						break;
 				case SOL_INTEGER:
 						printf("%s : %lld\n", sol_entry_key(e), sol_get_value(int, n, NULL));

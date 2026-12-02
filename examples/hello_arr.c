@@ -7,7 +7,7 @@ int main(void) {
 
 		sol_value *v;
 		sol_error *e = NULL;
-		bool success = sol_parse(source, &v, e);
+		sol_bool success = sol_parse(source, &v, e);
 
 		if (!success) {
 				sol_print_error(*e);

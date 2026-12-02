@@ -16,7 +16,7 @@ foreach example : examples
     name,
     example,
     include_directories: inc,
-    link_with: sol_static,
+    link_with: sol_lib,
     install: false,
   )
 endforeach
