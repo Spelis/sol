@@ -1,11 +1,17 @@
 #pragma once
 
+#include <stddef.h>
+#ifndef SOL_C_HEADER
+#define SOL_C_HEADER "sol.h"
+#endif
+
 // This header requires the main sol.h to function.
+// This is really an "extras" header, but felt why not put it here.
 
 // I won't be maintaining this actively, if something's broken contact me or fix
 // it yourself
 
-// Also this is untested
+// Also this is mostly untested
 // Idgaf cause I don't use C++
 
 #include <cstddef>
@@ -13,13 +19,12 @@
 #include <stdexcept>
 #include <string>
 #include <utility>
+#include <memory>
 
 namespace sol {
 
 namespace c {
-extern "C" {
-#include "sol.h"
-}
+#include SOL_C_HEADER
 } // namespace c
 
 typedef c::sol_fmt_options sol_fmt_options;
@@ -64,46 +69,19 @@ class Object;
 
 class Value {
 	private:
+		std::shared_ptr<c::sol_value> owner;
 		c::sol_value *value;
-		bool owned;
 
-		explicit Value(c::sol_value *v, bool owned) : value(v), owned(owned) {
+		explicit Value(std::shared_ptr<c::sol_value> owner, c::sol_value *v)
+		    : owner(std::move(owner)), value(v) {
 		}
 
 		friend class Array;
 		friend class Object;
+		friend class Entry;
 
 	public:
-		explicit Value(c::sol_value *v) : value(v), owned(true) {
-		}
-
-		~Value() {
-				if (owned && value)
-						c::sol_free(value);
-		}
-
-		Value(const Value &) = delete;
-		Value &operator=(const Value &) = delete;
-
-		Value(Value &&other) noexcept : value(other.value), owned(other.owned) {
-				other.value = nullptr;
-				other.owned = false;
-		}
-
-		Value &operator=(Value &&other) noexcept {
-				if (this == &other)
-						return *this;
-
-				if (owned && value)
-						c::sol_free(value);
-
-				value = other.value;
-				owned = other.owned;
-
-				other.value = nullptr;
-				other.owned = false;
-
-				return *this;
+		explicit Value(c::sol_value *v) : owner(v, c::sol_free), value(v) {
 		}
 
 		template <typename T> T get() const;
@@ -119,21 +97,46 @@ class Value {
 				return value && c::sol_value_type(value) == static_cast<c::sol_type>(t);
 		}
 
-		explicit operator bool() const noexcept {
-				return value != nullptr;
-		}
-
 		c::sol_value *raw() const noexcept {
 				return value;
+		}
+
+		operator double() const;
+		operator long long() const;
+		operator bool() const;
+		operator std::string() const;
+		operator char() const;
+		operator Array() const;
+		operator Object() const;
+};
+
+class Entry {
+	private:
+		std::shared_ptr<c::sol_value> owner;
+		c::sol_entry *entry;
+
+	public:
+		Entry(std::shared_ptr<c::sol_value> owner, c::sol_entry *e)
+		    : owner(std::move(owner)), entry(e) {
+		}
+
+		std::string key() const {
+				return c::sol_entry_key(entry);
+		}
+
+		Value value() const {
+				return Value(owner, const_cast<c::sol_value *>(c::sol_entry_value(entry)));
 		}
 };
 
 class Array {
 	private:
+		std::shared_ptr<c::sol_value> owner;
 		c::sol_array *array;
 
 	public:
-		explicit Array(c::sol_array *v) : array(v) {
+		Array(std::shared_ptr<c::sol_value> owner, c::sol_array *v)
+		    : owner(std::move(owner)), array(v) {
 		}
 
 		size_t size() const {
@@ -146,7 +149,7 @@ class Array {
 				if (!v)
 						throw std::out_of_range("SOL array index out of range");
 
-				return Value(v, false);
+				return Value(owner, v);
 		}
 
 		Value operator[](size_t index) const {
@@ -156,28 +159,42 @@ class Array {
 
 class Object {
 	private:
+		std::shared_ptr<c::sol_value> owner;
 		c::sol_object *object;
 
 	public:
-		explicit Object(c::sol_object *v) : object(v) {
+		Object(std::shared_ptr<c::sol_value> owner, c::sol_object *v)
+		    : owner(std::move(owner)), object(v) {
 		}
 
 		size_t size() const {
 				return c::sol_object_size(object);
 		}
 
-		Value get(const char *key) const {
-				c::sol_value *v = c::sol_object_get(object, key);
+		Value get(const std::string &key) const {
+				c::sol_value *v = c::sol_object_get(object, key.c_str());
 
-				if (!v) {
-						throw Error(c::SOL_ERR_OBJ_NOKEY, std::string("SOL object key not found: ") + key);
-				}
+				if (!v)
+						throw Error(c::SOL_ERR_OBJ_NOKEY, "SOL object key not found: " + key);
 
-				return Value(v, false);
+				return Value(owner, v);
 		}
 
-		Value operator[](const char *key) const {
+		Entry geti(size_t idx) const {
+				c::sol_entry *v = c::sol_object_geti(object, idx);
+
+				if (!v)
+						throw std::out_of_range("SOL object index out of range");
+
+				return Entry(owner, v);
+		}
+
+		Value operator[](const std::string &key) const {
 				return get(key);
+		}
+
+		Entry operator[](size_t idx) const {
+				return geti(idx);
 		}
 
 		Value at(size_t index) const {
@@ -186,7 +203,7 @@ class Object {
 				if (!entry)
 						throw std::out_of_range("SOL object index out of range");
 
-				return Value(const_cast<c::sol_value *>(c::sol_entry_value(entry)), false);
+				return Value(owner, const_cast<c::sol_value *>(c::sol_entry_value(entry)));
 		}
 
 		std::string key(size_t index) const {
@@ -299,7 +316,7 @@ template <> inline Array Value::get<Array>() const {
 		if (error.type != c::SOL_ERR_NONE)
 				throw Error(error);
 
-		return Array(v);
+		return Array(owner, v);
 }
 
 template <> inline Object Value::get<Object>() const {
@@ -310,7 +327,35 @@ template <> inline Object Value::get<Object>() const {
 		if (error.type != c::SOL_ERR_NONE)
 				throw Error(error);
 
-		return Object(v);
+		return Object(owner, v);
+}
+
+inline Value::operator double() const {
+		return get<double>();
+}
+
+inline Value::operator long long() const {
+		return get<long long>();
+}
+
+inline Value::operator bool() const {
+		return get<bool>();
+}
+
+inline Value::operator std::string() const {
+		return get<std::string>();
+}
+
+inline Value::operator char() const {
+		return get<char>();
+}
+
+inline Value::operator Array() const {
+		return get<Array>();
+}
+
+inline Value::operator Object() const {
+		return get<Object>();
 }
 
 } // namespace sol

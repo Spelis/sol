@@ -11,14 +11,14 @@ sol_value *sol_value_new_null(void) {
 		return v;
 }
 
-sol_value *sol_value_new_int(long long value) {
+sol_value *sol_value_new_int(sol_int value) {
 		sol_value *v = malloc(sizeof(sol_value));
 		v->type = SOL_INTEGER;
 		v->v.integer = value;
 		return v;
 }
 
-sol_value *sol_value_new_float(double value) {
+sol_value *sol_value_new_float(sol_float value) {
 		sol_value *v = malloc(sizeof(sol_value));
 		v->type = SOL_FLOAT;
 		v->v.floating = value;
@@ -42,14 +42,14 @@ sol_value *sol_value_new_str(const char *value) {
 		return v;
 }
 
-sol_value *sol_value_new_char(char value) {
+sol_value *sol_value_new_char(sol_char value) {
 		sol_value *v = malloc(sizeof(sol_value));
 		v->type = SOL_CHARACTER;
 		v->v.character = value;
 		return v;
 }
 
-sol_value *sol_value_new_bool(bool value) {
+sol_value *sol_value_new_bool(sol_bool value) {
 		sol_value *v = malloc(sizeof(sol_value));
 		v->type = SOL_BOOL;
 		v->v.boolean = value;
@@ -95,10 +95,9 @@ sol_value *sol_value_new_arr(const char *types, ...) {
 		va_list args;
 		va_start(args, types);
 
-		bool owned = false;
-
 		for (const char *p = types; *p; p++) {
 				sol_value *item = NULL;
+				sol_bool owned = false;
 
 				switch (_sol_value_get_type(*p)) {
 				case SOL_NULL:
@@ -187,7 +186,7 @@ sol_value *sol_value_new_obj(const char *types, ...) {
 		va_list args;
 		va_start(args, types);
 
-		bool owned = false;
+		sol_bool owned = false;
 
 		for (const char *p = types; *p; p++) {
 				const char *key = va_arg(args, const char *);

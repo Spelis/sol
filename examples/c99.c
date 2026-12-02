@@ -7,7 +7,7 @@ int main(void) {
 		sol_value *root;
 		sol_error err = {0};
 
-		bool success = sol_parse("{Hello 123}", &root, &err);
+		sol_bool success = sol_parse("{Hello 123}", &root, &err);
 
 		if (!success) {
 				sol_print_error(err);
