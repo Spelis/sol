@@ -15,6 +15,7 @@
 // Idgaf cause I don't use C++
 
 #include <cstddef>
+#include <cstdlib>
 #include <exception>
 #include <stdexcept>
 #include <string>
@@ -237,7 +238,15 @@ inline Value parse(const std::string &source) {
 }
 
 inline std::string stringify(const Value &value, const sol_fmt_options *fmt) {
-		return c::sol_stringify(value.raw(), fmt);
+		char* result = c::sol_stringify(value.raw(), fmt);
+
+        if (!result)
+          return {};
+
+        std::string str(result);
+        free(result);
+
+        return str;
 }
 
 // Value getters
