@@ -1,10 +1,11 @@
 #include "error.h"
+#include "sol.h"
 
 #include <stdio.h>
 #include <stdlib.h>
 
 void sol_print_error(const sol_error e) {
-		fprintf(stderr, "\x1b[31m%s\x1b[0m\n", e.message);
+		fprintf(stderr, "\x1b[31m%s: %s\x1b[0m\n", sol_etype2str(e.type), e.message);
 }
 
 void sol_free_error(sol_error e) {
