@@ -123,6 +123,12 @@ char *sol_format_text(const char *fmt, ...);
 /* Return the total memory allocated for a value and its owned data. */
 size_t sol_value_memory_usage(const sol_value *value);
 
+// Returns the name of a sol_type
+const char *sol_type2str(sol_type);
+
+// Returns the name of a sol_error_type
+const char *sol_etype2str(sol_error_type);
+
 // Arrays
 // ------
 

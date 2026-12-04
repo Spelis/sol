@@ -38,8 +38,8 @@ bool sol_parse(const char *source, sol_value **out, sol_error *error) {
 
 		if (parser.current.type != SOL_TOK_EOF) {
 				sol_set_error(error, SOL_ERR_UNEXPECTED,
-				              sol_format_text("Unexpected token type (%d) at %zu:%zu : %.*s",
-				                              parser.current.type, parser.current.line,
+				              sol_format_text("Unexpected token type (%s) at %zu:%zu : %.*s",
+				                              sol_tok2str(parser.current.type), parser.current.line,
 				                              parser.current.column, (int)parser.current.length,
 				                              parser.current.start));
 
@@ -87,9 +87,9 @@ bool sol_parse_value(sol_parser *p, sol_value *out, sol_error *error) {
 		default:
 				sol_set_error(
 				    error, SOL_ERR_UNEXPECTED,
-				    sol_format_text("Unexpected token type (%d) at %zu:%zu : %.*s (Expected null, "
+				    sol_format_text("Unexpected token type (%s) at %zu:%zu : %.*s (Expected null, "
 						                "boolean, number, string, character, '[' or '{')",
-						                p->current.type, p->current.line, p->current.column,
+						                sol_tok2str(p->current.type), p->current.line, p->current.column,
 						                (int)p->current.length, p->current.start));
 				return false;
 		}

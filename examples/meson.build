@@ -6,6 +6,7 @@ examples = files(
   'hello_arr.c',
   'hello_obj.c',
   'json.c',
+  'test_cases.c',
   'test_object.c',
 )
 

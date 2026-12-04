@@ -63,3 +63,5 @@ sol_token sol_lexer_number(sol_lexer *l, size_t start, size_t line, size_t colum
 bool sol_lexer_starts_number(sol_lexer *l);
 
 bool sol_escape(char c, char *out);
+
+const char *sol_tok2str(sol_token_type);
