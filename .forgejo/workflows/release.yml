@@ -1,0 +1,59 @@
+name: Release SOL
+
+on:
+  push:
+    tags:
+      - 'sol_*'
+      - 'v*'
+
+jobs:
+  release:
+    runs-on: debian
+
+    steps:
+      - name: Checkout
+        uses: https://data.forgejo.org/actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Install dependencies
+        run: |
+          apt-get update
+          apt-get install -y meson ninja-build build-essential
+
+      - name: Configure
+        run: meson setup build --prefix=/usr
+
+      - name: Build
+        run: meson compile -C build
+
+      - name: Test
+        run: meson test -C build --print-errorlogs
+
+      - name: Package
+        run: |
+          mkdir -p stage dist
+          meson install -C build --destdir "$PWD/stage"
+          tar -C stage -czf dist/sol-linux-x86_64.tar.gz .
+
+      - name: Determine release metadata
+        id: release
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+
+          if [[ "$TAG" == sol_* ]]; then
+            echo "title=SOL git@${TAG#sol_}" >> "$GITHUB_OUTPUT"
+            echo "prerelease=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "title=SOL ${TAG#v}" >> "$GITHUB_OUTPUT"
+            echo "prerelease=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Publish release
+        uses: https://code.forgejo.org/actions/forgejo-release@v2
+        with:
+          direction: upload
+          tag: ${{ github.ref_name }}
+          title: ${{ steps.release.outputs.title }}
+          release-dir: dist
+          prerelease: ${{ steps.release.outputs.prerelease }}
