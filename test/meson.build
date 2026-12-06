@@ -1,5 +1,6 @@
 test_sources = files(
   'array.c',
+  'case_invalid.c',
   'case_valid.c',
   'objcpp.cpp',
   'object.c',
