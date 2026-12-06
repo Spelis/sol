@@ -1,0 +1,27 @@
+name: Build & test SOL
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: debian
+
+    steps:
+      - name: Checkout
+        uses: https://data.forgejo.org/actions/checkout@v6
+
+      - name: Install dependencies
+        run: |
+          apt-get update
+          apt-get install -y meson ninja-build build-essential
+
+      - name: Configure
+        run: meson setup build
+
+      - name: Build
+        run: meson compile -C build
+
+      - name: Test
+        run: meson test -C build --print-errorlogs
