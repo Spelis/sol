@@ -1,0 +1,8 @@
+#!/bin/sh
+set -e
+
+meson setup build --reconfigure
+
+git tag v_$(meson introspect build --projectinfo | jq -r '.version')
+
+git push "v$VER"

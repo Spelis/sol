@@ -6,5 +6,5 @@ If:
   PathMatch: .*\..pp$
 
 CompileFlags:
-  Remove: [-xc, -std=c23]
-  Add: [-xc++, -std=c++23]
+  Remove: [-xc, -std=c11]
+  Add: [-xc++, -std=c++11]
