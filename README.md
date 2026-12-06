@@ -6,7 +6,7 @@ SOL supports C99, but is best used in C11+
 
 Inspired by JSON, SOL keeps the familiar data model while offering a more relaxed syntax.
 
-For more details, please read [Wiki](https://wiki.spelis.li/doku.php?id=sol:start)
+For more details, please read [Wiki](https://wiki.spelis.li/doku.php?id=projects:sol:start)
 
 ## The Language
 
