@@ -1,4 +1,5 @@
 #include "sol.h"
+#include <stdio.h>
 #include <stdlib.h>
 
 typedef struct {
@@ -7,21 +8,29 @@ typedef struct {
 		bool r;
 } case_res;
 
-#define CHECK(name, expression)                                                                    \
+#define CHECK(expression)                                                                          \
 		do {                                                                                           \
-				if (!(expression)) {                                                                       \
+				if (!(expression))                                                                         \
 						failures++;                                                                            \
-				}                                                                                          \
 		} while (0)
 
-#define PARSE(source) test_parse(source, true)
-
-#define TEST_VALUE(source, expression)                                                             \
+#define TEST_VALUE(expected, source, expression)                                                   \
 		do {                                                                                           \
-				res = PARSE(source);                                                                       \
-				if (res.r && res.v) {                                                                      \
-						CHECK(name, expression);                                                               \
+				res = test_parse(source, expected);                                                        \
+				if (res.r && expected && res.v) {                                                          \
+						CHECK(expression);                                                                     \
+				} else if (res.r != expected) {                                                            \
+						failures++;                                                                            \
+				}                                                                                          \
+				if (res.v)                                                                                 \
 						sol_free(res.v);                                                                       \
+		} while (0)
+
+#define TEST_ERROR(source, expected_error)                                                         \
+		do {                                                                                           \
+				res = test_parse(source, false);                                                           \
+				if (res.r) {                                                                               \
+						CHECK(res.e == expected_error);                                                        \
 				} else {                                                                                   \
 						failures++;                                                                            \
 				}                                                                                          \
@@ -55,5 +64,5 @@ static case_res test_parse(const char *source, bool expected) {
 		if (error.message)
 				sol_free_error(error);
 
-		return (case_res){success ? v : NULL, SOL_ERR_NONE, true};
+		return (case_res){success ? v : NULL, error.type, true};
 }
