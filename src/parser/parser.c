@@ -1,9 +1,11 @@
 #include "sol.h"
 #include "value/value.h"
+#include <math.h>
 #include <errno.h>
 #include "parser.h"
 #include "lexer/lexer.h"
 #include <stdlib.h>
+#include <string.h>
 
 bool sol_parse(const char *source, sol_value **out, sol_error *error) {
 		if (out)
@@ -13,8 +15,10 @@ bool sol_parse(const char *source, sol_value **out, sol_error *error) {
 				*error = (sol_error){0};
 
 		if (!source || !out) {
-				sol_set_error(error, SOL_ERR_INVALID_ARGUMENT,
-				              sol_format_text("Invalid parser arguments."));
+				sol_set_error(error, (sol_error){
+				                         .type = SOL_ERR_INVALID_ARGUMENT,
+				                         .message = sol_format_text("Invalid parser arguments."),
+				                     });
 				return false;
 		}
 
@@ -27,7 +31,10 @@ bool sol_parse(const char *source, sol_value **out, sol_error *error) {
 		sol_value *value = calloc(1, sizeof(*value));
 
 		if (!value) {
-				sol_set_error(error, SOL_ERR_OOM, sol_format_text("Out of memory."));
+				sol_set_error(error, (sol_error){
+				                         .type = SOL_ERR_OOM,
+				                         .message = sol_format_text("Out of memory."),
+				                     });
 				return false;
 		}
 
@@ -37,11 +44,21 @@ bool sol_parse(const char *source, sol_value **out, sol_error *error) {
 		}
 
 		if (parser.current.type != SOL_TOK_EOF) {
-				sol_set_error(error, SOL_ERR_UNEXPECTED,
-				              sol_format_text("Unexpected token type (%s) at %zu:%zu : %.*s",
-				                              sol_tok2str(parser.current.type), parser.current.line,
-				                              parser.current.column, (int)parser.current.length,
-				                              parser.current.start));
+				sol_source_span span =
+				    sol_span(parser.lexer.source, parser.lexer.len,
+						         parser.current.start - parser.lexer.source, parser.current.length);
+
+				sol_set_error(error,
+				              (sol_error){
+				                  .type = SOL_ERR_UNEXPECTED,
+				                  .message = sol_format_text("Unexpected token type (%s) at %zu:%zu.",
+												                             sol_tok2str(parser.current.type),
+												                             parser.current.line, parser.current.column),
+				                  .span = span.source,
+				                  .pos = span.pos,
+				                  .len = span.len,
+				                  .line = parser.current.line,
+				              });
 
 				sol_free(value);
 				return false;
@@ -52,11 +69,15 @@ bool sol_parse(const char *source, sol_value **out, sol_error *error) {
 }
 
 bool sol_parse_value(sol_parser *p, sol_value *out, sol_error *error) {
+		sol_source_span span;
+
 		switch (p->current.type) {
 		case SOL_TOK_NULL:
 		case SOL_TOK_TRUE:
 		case SOL_TOK_FALSE:
 		case SOL_TOK_CHARACTER:
+		case SOL_TOK_NAN:
+		case SOL_TOK_INF:
 				return sol_parse_primitive(p, out, error);
 
 		case SOL_TOK_INTEGER:
@@ -85,12 +106,20 @@ bool sol_parse_value(sol_parser *p, sol_value *out, sol_error *error) {
 				return sol_parse_array(p, out, error);
 
 		default:
+				span = sol_span(p->lexer.source, p->lexer.len, p->current.start - p->lexer.source,
+				                p->current.length);
 				sol_set_error(
-				    error, SOL_ERR_UNEXPECTED,
-				    sol_format_text("Unexpected token type (%s) at %zu:%zu : %.*s (Expected null, "
-						                "boolean, number, string, character, '[' or '{')",
-						                sol_tok2str(p->current.type), p->current.line, p->current.column,
-						                (int)p->current.length, p->current.start));
+				    error,
+				    (sol_error){
+				        SOL_ERR_UNEXPECTED,
+				        sol_format_text("Unexpected token type (%s) at %zu:%zu (Expected null, "
+								                "boolean, number, string, character, '[' or '{')",
+								                sol_tok2str(p->current.type), p->current.line, p->current.column),
+				        .span = span.source,
+				        .pos = span.pos,
+				        .len = span.len,
+				        .line = p->current.line,
+				    });
 				return false;
 		}
 }
@@ -156,9 +185,17 @@ bool sol_parse_number(sol_parser *p, sol_value *out, sol_error *error) {
 				}
 
 				if (errno == ERANGE || end == text || *end != '\0') {
-						sol_set_error(
-						    error, SOL_ERR_INVALID_NUMBER,
-						    sol_format_text("Invalid number at %zu:%zu: %s", tok.line, tok.column, text));
+						sol_source_span span = sol_span(p->lexer.source, p->lexer.len,
+						                                (size_t)(tok.start - p->lexer.source), tok.length);
+
+						sol_set_error(error, (sol_error){
+						                         .type = SOL_ERR_INVALID_NUMBER,
+						                         .message = sol_format_text("Invalid number: %s", text),
+						                         .span = span.source,
+						                         .pos = span.pos,
+						                         .len = span.len,
+						                         .line = p->current.line,
+						                     });
 
 						free(text);
 						return false;
@@ -172,9 +209,17 @@ bool sol_parse_number(sol_parser *p, sol_value *out, sol_error *error) {
 				double value = strtod(text, &end);
 
 				if (errno == ERANGE || end == text || *end != '\0') {
-						sol_set_error(
-						    error, SOL_ERR_INVALID_NUMBER,
-						    sol_format_text("Invalid number at %zu:%zu: %s", tok.line, tok.column, text));
+						sol_source_span span = sol_span(p->lexer.source, p->lexer.len,
+						                                (size_t)(tok.start - p->lexer.source), tok.length);
+
+						sol_set_error(error, (sol_error){
+						                         .type = SOL_ERR_INVALID_NUMBER,
+						                         .message = sol_format_text("Invalid number: %s", text),
+						                         .span = span.source,
+						                         .pos = span.pos,
+						                         .len = span.len,
+						                         .line = p->current.line,
+						                     });
 
 						free(text);
 						return false;
@@ -187,7 +232,10 @@ bool sol_parse_number(sol_parser *p, sol_value *out, sol_error *error) {
 		}
 
 		free(text);
-		sol_parser_advance(p, error);
+
+		if (!sol_parser_advance(p, error))
+				return false;
+
 		return true;
 }
 
@@ -205,10 +253,18 @@ bool sol_parse_primitive(sol_parser *p, sol_value *out, sol_error *error) {
 				};
 				break;
 
+		case SOL_TOK_NAN:
+				*out = (sol_value){.type = SOL_FLOAT, .v.floating = NAN};
+				break;
+
+		case SOL_TOK_INF:
+				*out = (sol_value){.type = SOL_FLOAT, .v.floating = INFINITY};
+				break;
+
 		case SOL_TOK_CHARACTER:
 				*out = (sol_value){
 				    .type = SOL_CHARACTER,
-				    .v.character = p->current.character,
+				    .v.character = p->current.repr.character,
 				};
 				break;
 
@@ -226,8 +282,13 @@ bool sol_decode_string(sol_token token, sol_string *out, sol_error *error) {
 
 		char *data = malloc(token.length);
 
-		if (!data)
+		if (!data) {
+				sol_set_error(error, (sol_error){
+				                         .type = SOL_ERR_OOM,
+				                         .message = sol_format_text("Out of memory."),
+				                     });
 				return false;
+		}
 
 		size_t length = 0;
 
@@ -235,27 +296,58 @@ bool sol_decode_string(sol_token token, sol_string *out, sol_error *error) {
 				char c = token.start[i];
 
 				if (c == '\\') {
+						size_t escape_start = i;
+
 						if (++i >= token.length - 1) {
+								sol_source_span span = sol_span(token.start, token.length, escape_start, 1);
+
 								free(data);
-								sol_set_error(error, SOL_ERR_INVALID_STRING, "Incomplete escape sequence.");
+
+								sol_set_error(error, (sol_error){
+								                         .type = SOL_ERR_INVALID_STRING,
+								                         .message = sol_format_text("Incomplete escape sequence."),
+								                         .span = span.source,
+								                         .pos = span.pos,
+								                         .len = span.len,
+								                         .line = token.line,
+								                     });
+
 								return false;
 						}
 
-						if (!sol_escape(token.start[i], &c)) {
+						const char *src = token.start + i;
+						ptrdiff_t esc = sol_escape(&src, &c);
+
+						if (esc < 0) {
+								sol_source_span span =
+								    sol_span(token.start, token.length, escape_start, (size_t)-esc + 1);
+
 								free(data);
-								sol_set_error(error, SOL_ERR_INVALID_STRING,
-								              sol_format_text("Invalid escape sequence '\\%c' at %zu:%zu",
-								                              token.start[i], token.line, token.column + i));
+
+								sol_set_error(error, (sol_error){
+								                         .type = SOL_ERR_INVALID_STRING,
+								                         .message = sol_format_text("Invalid escape sequence."),
+								                         .span = span.source,
+								                         .pos = span.pos,
+								                         .len = span.len,
+								                         .line = token.line,
+								                     });
+
 								return false;
 						}
+
+						i += (size_t)esc - 1;
 				}
 
 				data[length++] = c;
 		}
 
 		data[length] = '\0';
-		out->data = data;
-		out->length = length;
+
+		*out = (sol_string){
+		    .data = data,
+		    .length = length,
+		};
 
 		return true;
 }

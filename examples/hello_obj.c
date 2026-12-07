@@ -10,7 +10,7 @@ int main(void) {
 
 		if (!success && e) {
 				sol_print_error(*e);
-				sol_free_error(*e);
+				sol_free_error(e);
 				return 1;
 		}
 		e = NULL;

@@ -1,11 +1,13 @@
 #pragma once
 #include "error.h"
+#include "sol.h"
 #include <stdbool.h>
 #include <stddef.h>
 
 typedef enum {
 		SOL_TOK_EOF,
 		SOL_TOK_ERROR,
+		SOL_TOK_COMMENT,
 
 		SOL_TOK_IDENT,
 		SOL_TOK_STRING,
@@ -16,6 +18,8 @@ typedef enum {
 		SOL_TOK_TRUE,
 		SOL_TOK_FALSE,
 		SOL_TOK_NULL,
+		SOL_TOK_INF,
+		SOL_TOK_NAN,
 
 		SOL_TOK_LBRACE,
 		SOL_TOK_RBRACE,
@@ -26,6 +30,12 @@ typedef enum {
 		SOL_TOK_COMMA,
 } sol_token_type;
 
+enum {
+		SOL_COMMENT_LINE,
+		SOL_COMMENT_LINE_HASH,
+		SOL_COMMENT_BLOCK,
+};
+
 typedef struct {
 		sol_token_type type;
 		const char *start;
@@ -34,12 +44,21 @@ typedef struct {
 		size_t line;
 		size_t column;
 
-		char character;
+		union {
+				// pretty sure all of these except character are unused currently...
+				char character;
+				struct {
+						sol_int value;
+						unsigned int base;
+				} integer;
+				int comment_type;
+		} repr;
 } sol_token;
 
 typedef struct {
 		const char *source;
 		size_t offset;
+		size_t len;
 
 		size_t line;
 		size_t column;
@@ -54,7 +73,7 @@ sol_token sol_lexer_token(sol_lexer *l, sol_token_type type, size_t start, size_
 
 bool sol_is_ident_continue(char c);
 bool sol_is_ident_start(char c);
-bool sol_lexer_escape(sol_lexer *l, char *out);
+ptrdiff_t sol_lexer_escape(sol_lexer *l, char *out);
 bool sol_lexer_match(sol_lexer *l, char expected);
 
 sol_token sol_lexer_next(sol_lexer *l, sol_error *);
@@ -62,6 +81,6 @@ sol_token sol_lexer_number(sol_lexer *l, size_t start, size_t line, size_t colum
                            sol_error *error);
 bool sol_lexer_starts_number(sol_lexer *l);
 
-bool sol_escape(char c, char *out);
+ptrdiff_t sol_escape(const char **c, char *out);
 
 const char *sol_tok2str(sol_token_type);

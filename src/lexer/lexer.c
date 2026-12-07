@@ -1,7 +1,24 @@
 #include "lexer.h"
 #include "error.h"
+#include "sol.h"
+#include "value/value.h"
 #include <stdbool.h>
+#include <stddef.h>
 #include <string.h>
+
+static void sol_lexer_set_error(sol_lexer *l, sol_error *error, sol_error_type type, char *message,
+                                size_t start, size_t len) {
+		sol_source_span span = sol_span(l->source, l->len, start, len);
+
+		sol_set_error(error, (sol_error){
+		                         .type = type,
+		                         .message = message,
+		                         .span = span.source,
+		                         .pos = span.pos,
+		                         .len = span.len,
+		                         .line = l->line,
+		                     });
+}
 
 sol_token sol_lexer_next(sol_lexer *l, sol_error *error) {
 		sol_lexer_skip(l);
@@ -19,6 +36,38 @@ sol_token sol_lexer_next(sol_lexer *l, sol_error *error) {
 				return sol_lexer_number(l, start, line, column, error);
 
 		switch (c) {
+		case '/':
+				c = sol_lexer_advance(l);
+
+				if (c == '/') {
+						while (sol_lexer_peek(l) && sol_lexer_peek(l) != '\n')
+								sol_lexer_advance(l);
+
+						return sol_lexer_token(l, SOL_TOK_COMMENT, start, line, column);
+				} else if (c == '*') {
+						while (sol_lexer_peek(l)) {
+								c = sol_lexer_advance(l);
+
+								if (c == '*' && sol_lexer_match(l, '/'))
+										return sol_lexer_token(l, SOL_TOK_COMMENT, start, line, column);
+						}
+
+						sol_lexer_set_error(l, error, SOL_ERR_UNEXPECTED, "Unterminated block comment", start,
+						                    l->offset - start);
+
+						return sol_lexer_token(l, SOL_TOK_ERROR, start, line, column);
+				} else {
+						sol_lexer_set_error(l, error, SOL_ERR_UNEXPECTED,
+						                    sol_format_text("Unexpected char '%c', expected / or *", c), start,
+						                    2);
+
+						return sol_lexer_token(l, SOL_TOK_ERROR, start, line, column);
+				}
+		case '#':
+				while (sol_lexer_peek(l) && sol_lexer_peek(l) != '\n')
+						sol_lexer_advance(l);
+
+				return sol_lexer_token(l, SOL_TOK_COMMENT, start, line, column);
 		case '{':
 				sol_lexer_advance(l);
 				return sol_lexer_token(l, SOL_TOK_LBRACE, start, line, column);
@@ -44,9 +93,12 @@ sol_token sol_lexer_next(sol_lexer *l, sol_error *error) {
 				char value;
 
 				if (sol_lexer_peek(l) == '\\') {
-						if (!sol_lexer_escape(l, &value)) {
-								sol_set_error(error, SOL_ERR_INVALID_ESCAPE,
-								              sol_format_text("Invalid character escape at %zu:%zu", line, column));
+						ptrdiff_t esc = sol_lexer_escape(l, &value);
+
+						if (esc <= 0) {
+								sol_lexer_set_error(l, error, SOL_ERR_INVALID_ESCAPE,
+								                    sol_format_text("Invalid character escape."), l->offset - 1,
+								                    (size_t)-esc + 1);
 
 								return sol_lexer_token(l, SOL_TOK_ERROR, start, line, column);
 						}
@@ -54,9 +106,9 @@ sol_token sol_lexer_next(sol_lexer *l, sol_error *error) {
 						value = sol_lexer_peek(l);
 
 						if (!value || value == '\n' || (unsigned char)value > 127) {
-								sol_set_error(
-								    error, SOL_ERR_INVALID_CHARACTER,
-								    sol_format_text("Invalid character literal at %zu:%zu", line, column));
+								sol_lexer_set_error(l, error, SOL_ERR_INVALID_CHARACTER,
+								                    sol_format_text("Invalid character literal."), start,
+								                    l->offset - start + 1);
 
 								return sol_lexer_token(l, SOL_TOK_ERROR, start, line, column);
 						}
@@ -65,7 +117,7 @@ sol_token sol_lexer_next(sol_lexer *l, sol_error *error) {
 				}
 
 				sol_token tok = sol_lexer_token(l, SOL_TOK_CHARACTER, start, line, column);
-				tok.character = value;
+				tok.repr.character = value;
 
 				return tok;
 		}
@@ -76,8 +128,9 @@ sol_token sol_lexer_next(sol_lexer *l, sol_error *error) {
 						c = sol_lexer_peek(l);
 
 						if (!c || c == '\n') {
-								sol_set_error(error, SOL_ERR_UNTERMINATED_STRING,
-								              sol_format_text("Unterminated string at %zu:%zu", line, column));
+								sol_lexer_set_error(l, error, SOL_ERR_UNTERMINATED_STRING,
+								                    sol_format_text("Unterminated string."), start,
+								                    l->offset - start);
 
 								return sol_lexer_token(l, SOL_TOK_ERROR, start, line, column);
 						}
@@ -85,10 +138,12 @@ sol_token sol_lexer_next(sol_lexer *l, sol_error *error) {
 						if (c == '\\') {
 								char escaped;
 
-								if (!sol_lexer_escape(l, &escaped)) {
-										sol_set_error(
-										    error, SOL_ERR_INVALID_ESCAPE,
-										    sol_format_text("Invalid escape sequence at %zu:%zu", l->line, l->column));
+								ptrdiff_t esc = sol_lexer_escape(l, &escaped);
+
+								if (esc <= 0) {
+										sol_lexer_set_error(l, error, SOL_ERR_INVALID_ESCAPE,
+										                    sol_format_text("Invalid escape sequence."), l->offset - 1,
+										                    (size_t)-esc + 1);
 
 										return sol_lexer_token(l, SOL_TOK_ERROR, start, line, column);
 								}
@@ -97,8 +152,8 @@ sol_token sol_lexer_next(sol_lexer *l, sol_error *error) {
 						}
 
 						if ((unsigned char)c > 127) {
-								sol_set_error(error, SOL_ERR_INVALID_CHARACTER,
-								              sol_format_text("Invalid character at %zu:%zu", l->line, l->column));
+								sol_lexer_set_error(l, error, SOL_ERR_INVALID_CHARACTER,
+								                    sol_format_text("Invalid character."), l->offset, 1);
 
 								return sol_lexer_token(l, SOL_TOK_ERROR, start, line, column);
 						}
@@ -126,12 +181,16 @@ sol_token sol_lexer_next(sol_lexer *l, sol_error *error) {
 						tok.type = SOL_TOK_FALSE;
 				else if (tok.length == 4 && !strncmp(tok.start, "null", 4))
 						tok.type = SOL_TOK_NULL;
+				else if (tok.length == 8 && !strncmp(tok.start, "infinite", 8))
+						tok.type = SOL_TOK_INF;
+				else if (tok.length == 3 && !strncmp(tok.start, "NaN", 3))
+						tok.type = SOL_TOK_NAN;
 
 				return tok;
 		}
 
-		sol_set_error(error, SOL_ERR_INVALID_TOKEN,
-		              sol_format_text("Unexpected character '%c' at %zu:%zu", c, line, column));
+		sol_lexer_set_error(l, error, SOL_ERR_INVALID_TOKEN,
+		                    sol_format_text("Unexpected character '%c'.", c), start, 1);
 
 		sol_lexer_advance(l);
 

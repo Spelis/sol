@@ -40,9 +40,16 @@ static sol_token sol_lexer_number_error(sol_lexer *l, size_t start, size_t line,
                                         sol_error *error) {
 		sol_token token = sol_lexer_token(l, SOL_TOK_ERROR, start, line, column);
 
-		sol_set_error(error, SOL_ERR_INVALID_NUMBER,
-		              sol_format_text("Invalid number at %zu:%zu: %.*s", line, column,
-		                              (int)token.length, token.start));
+		sol_source_span span = sol_span(l->source, l->len, start, token.length);
+
+		sol_set_error(error, (sol_error){
+		                         .type = SOL_ERR_INVALID_NUMBER,
+		                         .message = sol_format_text("Invalid number at %zu:%zu", line, column),
+		                         .span = span.source,
+		                         .pos = span.pos,
+		                         .len = span.len,
+		                         .line = l->line,
+		                     });
 
 		return token;
 }

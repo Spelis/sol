@@ -81,7 +81,7 @@ int main(int argc, char *argv[]) {
 
 		if (!sol_parse(source, &val, &err)) {
 				sol_print_error(err);
-				sol_free_error(err);
+				sol_free_error(&err);
 				return 3;
 		}
 

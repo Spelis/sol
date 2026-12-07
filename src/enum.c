@@ -2,90 +2,96 @@
 #include "lexer/lexer.h"
 
 const char *sol_type2str(sol_type t) {
-	switch (t) {
+		switch (t) {
 		case SOL_NULL:
-			return "null";
+				return "null";
 		case SOL_BOOL:
-			return "bool";
+				return "bool";
 		case SOL_INTEGER:
-			return "integer";
+				return "integer";
 		case SOL_FLOAT:
-			return "float";
+				return "float";
 		case SOL_STRING:
-			return "string";
+				return "string";
 		case SOL_CHARACTER:
-			return "character";
+				return "character";
 		case SOL_ARRAY:
-			return "array";
+				return "array";
 		case SOL_OBJECT:
-			return "object";
+				return "object";
 		default:
-			return "unknown";
-	}
+				return "unknown";
+		}
 }
 
 const char *sol_etype2str(sol_error_type e) {
-	switch (e) {
+		switch (e) {
 		case SOL_ERR_NONE:
-			return "NONE";
+				return "NONE";
 		case SOL_ERR_UNEXPECTED:
-			return "UNEXPECTED";
+				return "UNEXPECTED";
 		case SOL_ERR_OBJ_NOKEY:
-			return "NOKEY";
+				return "NOKEY";
 		case SOL_ERR_OOM:
-			return "OOM";
+				return "OOM";
 		case SOL_ERR_INVALID_ARGUMENT:
-			return "INVALID_ARGUMENT";
+				return "INVALID_ARGUMENT";
 		case SOL_ERR_INVALID_NUMBER:
-			return "INVALID_NUMBER";
+				return "INVALID_NUMBER";
 		case SOL_ERR_INVALID_STRING:
-			return "INVALID_STRING";
+				return "INVALID_STRING";
 		case SOL_ERR_INVALID_TOKEN:
-			return "INVALID_TOKEN";
+				return "INVALID_TOKEN";
 		case SOL_ERR_INVALID_ESCAPE:
-			return "INVALID_ESCAPE";
+				return "INVALID_ESCAPE";
 		case SOL_ERR_INVALID_CHARACTER:
-			return "INVALID_CHARACTER";
+				return "INVALID_CHARACTER";
 		case SOL_ERR_UNTERMINATED_STRING:
-			return "UNTERMINATED_STRING";
+				return "UNTERMINATED_STRING";
 		case SOL_ERR_WRONG_TYPE:
-			return "WRONG_TYPE";
-	}
+				return "WRONG_TYPE";
+		}
 }
 
 const char *sol_tok2str(sol_token_type t) {
-	switch (t) {
+		switch (t) {
 		case SOL_TOK_EOF:
-			return "EOF";
+				return "EOF";
 		case SOL_TOK_ERROR:
-			return "Error";
+				return "Error";
 		case SOL_TOK_IDENT:
-			return "Identifier";
+				return "Identifier";
 		case SOL_TOK_STRING:
-			return "String";
+				return "String";
 		case SOL_TOK_CHARACTER:
-			return "Character";
+				return "Character";
 		case SOL_TOK_INTEGER:
-			return "Integer";
+				return "Integer";
 		case SOL_TOK_FLOAT:
-			return "Float";
+				return "Float";
 		case SOL_TOK_TRUE:
-			return "True";
+				return "True";
 		case SOL_TOK_FALSE:
-			return "False";
+				return "False";
 		case SOL_TOK_NULL:
-			return "Null";
+				return "Null";
 		case SOL_TOK_LBRACE:
-			return "Left curly brace";
+				return "Left curly brace";
 		case SOL_TOK_RBRACE:
-			return "Right curly brace";
+				return "Right curly brace";
 		case SOL_TOK_LBRACKET:
-			return "Left bracket";
+				return "Left bracket";
 		case SOL_TOK_RBRACKET:
-			return "Right bracket";
+				return "Right bracket";
 		case SOL_TOK_EQUAL:
-			return "Assignment";
+				return "Assignment";
 		case SOL_TOK_COMMA:
-			return "Comma";
-	}
+				return "Comma";
+		case SOL_TOK_INF:
+				return "Infinite";
+		case SOL_TOK_NAN:
+				return "NaN";
+		case SOL_TOK_COMMENT:
+				return "Comment";
+		}
 }

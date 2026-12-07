@@ -11,7 +11,7 @@ int main(void) {
 
 		if (!success) {
 				sol_print_error(*e);
-				sol_free_error(*e);
+				sol_free_error(e);
 				return 1;
 		}
 

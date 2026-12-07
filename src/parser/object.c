@@ -1,4 +1,5 @@
 #include "parser.h"
+#include "sol.h"
 #include "value/value.h"
 #include <stdlib.h>
 
@@ -44,9 +45,18 @@ bool sol_parse_object(sol_parser *p, sol_value *out, sol_error *error) {
 				char *key = sol_parse_key(p, error);
 
 				if (!key) {
-						sol_set_error(error, SOL_ERR_OBJ_NOKEY,
-						              sol_format_text("Expected an object key (%zu:%zu).", p->current.line,
-						                              p->current.column));
+						sol_source_span span = sol_span(p->lexer.source, p->lexer.len, p->lexer.offset - 1, 1);
+
+						sol_set_error(error, (sol_error){
+						                         .type = SOL_ERR_OBJ_NOKEY,
+						                         .message = sol_format_text(
+						                             "Expected an object key on line %zu near column %zu",
+						                             p->current.line, p->current.column),
+						                         .span = span.source,
+						                         .pos = span.pos,
+						                         .len = span.len,
+						                         .line = p->current.line,
+						                     });
 						goto error;
 				}
 

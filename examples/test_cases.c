@@ -35,7 +35,7 @@ static void test_parse(const char *name, const char *source, bool expected) {
 				sol_free(v);
 
 		if (error.message)
-				sol_free_error(error);
+				sol_free_error(&error);
 }
 
 int main(void) {

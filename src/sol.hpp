@@ -49,7 +49,7 @@ class Error : public std::exception {
 	public:
 		explicit Error(c::sol_error error)
 		    : error_type(error.type), message(error.message ? error.message : "Unknown SOL error") {
-				c::sol_free_error(error);
+				c::sol_free_error(&error);
 		}
 
 		Error(c::sol_error_type type, std::string message)
@@ -238,15 +238,15 @@ inline Value parse(const std::string &source) {
 }
 
 inline std::string stringify(const Value &value, const sol_fmt_options *fmt) {
-		char* result = c::sol_stringify(value.raw(), fmt);
+		char *result = c::sol_stringify(value.raw(), fmt);
 
-        if (!result)
-          return {};
+		if (!result)
+				return {};
 
-        std::string str(result);
-        free(result);
+		std::string str(result);
+		free(result);
 
-        return str;
+		return str;
 }
 
 // Value getters

@@ -1,6 +1,7 @@
 #include "sol.h"
 #include "case.h"
 #include <string.h>
+#include <math.h>
 
 int main(void) {
 		int failures = 0;
@@ -63,6 +64,7 @@ int main(void) {
 		TEST_VALUE(true, "-0", sol_value_get_int(res.v, NULL) == 0);
 
 		TEST_VALUE(true, "+123", sol_value_get_int(res.v, NULL) == 123);
+		TEST_VALUE(true, "NaN", sol_value_get_float(res.v, NULL) != NAN); // NaN is weird...
 
 		return failures;
 }
