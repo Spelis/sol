@@ -1,9 +1,13 @@
 #include "lexer.h"
 #include <ctype.h>
+#include <stddef.h>
+#include <string.h>
 
 void sol_lexer_init(sol_lexer *l, const char *source) {
 		*l = (sol_lexer){
 		    .source = source,
+		    .offset = 0,
+		    .len = strlen(source),
 		    .line = 1,
 		    .column = 1,
 		};
@@ -43,37 +47,24 @@ bool sol_lexer_match(sol_lexer *l, char expected) {
 }
 
 void sol_lexer_skip(sol_lexer *l) {
-		for (;;) {
-				char c = sol_lexer_peek(l);
-
-				if (isspace((unsigned char)c)) {
-						sol_lexer_advance(l);
-						continue;
-				}
-
-				if (c == '/' && l->source[l->offset + 1] == '/') {
-						while (sol_lexer_peek(l) && sol_lexer_peek(l) != '\n')
-								sol_lexer_advance(l);
-
-						continue;
-				}
-
-				break;
-		}
+		while (isspace((unsigned char)sol_lexer_peek(l)))
+				sol_lexer_advance(l);
 }
 
-bool sol_lexer_escape(sol_lexer *l, char *out) {
+ptrdiff_t sol_lexer_escape(sol_lexer *l, char *out) {
 		if (!sol_lexer_match(l, '\\'))
-				return false;
+				return 0;
 
-		char c = sol_lexer_peek(l);
+		const char *src = l->source + l->offset;
+		ptrdiff_t len = sol_escape(&src, out);
 
-		if (!c)
-				return false;
+		if (len < 0)
+				return len;
 
-		sol_lexer_advance(l);
+		while ((l->source + l->offset) < src)
+				sol_lexer_advance(l);
 
-		return sol_escape(c, out);
+		return len + 1; /* Include the backslash. */
 }
 
 sol_token sol_lexer_token(sol_lexer *l, sol_token_type type, size_t start, size_t line,
@@ -87,8 +78,24 @@ sol_token sol_lexer_token(sol_lexer *l, sol_token_type type, size_t start, size_
 		};
 }
 
-bool sol_escape(char c, char *out) {
-		switch (c) {
+static int sol_hex_value(char c) {
+		if (c >= '0' && c <= '9')
+				return c - '0';
+		if (c >= 'a' && c <= 'f')
+				return c - 'a' + 10;
+		if (c >= 'A' && c <= 'F')
+				return c - 'A' + 10;
+
+		return -1;
+}
+
+ptrdiff_t sol_escape(const char **src, char *out) {
+		const char *start = *src;
+		const char *p = start;
+		unsigned int value = 0;
+		int digit;
+
+		switch (*p++) {
 		case '0':
 				*out = '\0';
 				break;
@@ -122,9 +129,39 @@ bool sol_escape(char c, char *out) {
 		case '"':
 				*out = '"';
 				break;
+
+		case 'x':
+				digit = sol_hex_value(*p);
+				if (digit < 0)
+						return -(p - start + 1);
+
+				do {
+						value = (value << 4) | (unsigned int)digit;
+						digit = sol_hex_value(*++p);
+				} while (digit >= 0);
+
+				if (value > 255)
+						return -(p - start);
+
+				*out = (char)value;
+				break;
+
 		default:
-				return false;
+				if (p[-1] < '0' || p[-1] > '7')
+						return -(p - start);
+
+				value = p[-1] - '0';
+
+				for (int i = 1; i < 3 && *p >= '0' && *p <= '7'; i++, p++)
+						value = (value << 3) | (*p - '0');
+
+				if (value > 255)
+						return -(p - start);
+
+				*out = (char)value;
+				break;
 		}
 
-		return true;
+		*src = p;
+		return p - start;
 }

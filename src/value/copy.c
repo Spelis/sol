@@ -114,11 +114,21 @@ error:
 }
 
 char *sol_strdup(const char *str) {
-		size_t len = strlen(str) + 1;
-		char *copy = malloc(len);
+		return sol_strndup(str, strlen(str));
+}
 
-		if (copy)
-				memcpy(copy, str, len);
+char *sol_strndup(const char *str, size_t n) {
+		size_t len = 0;
+
+		while (len < n && str[len])
+				len++;
+
+		char *copy = malloc(len + 1);
+		if (!copy)
+				return NULL;
+
+		memcpy(copy, str, len);
+		copy[len] = '\0';
 
 		return copy;
 }

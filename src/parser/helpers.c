@@ -4,8 +4,15 @@
 #include <string.h>
 
 bool sol_parser_advance(sol_parser *p, sol_error *error) {
-		p->current = sol_lexer_next(&p->lexer, error);
-		return p->current.type != SOL_TOK_ERROR;
+		do {
+				p->current = sol_lexer_next(&p->lexer, error);
+
+				if (p->current.type == SOL_TOK_ERROR)
+						return false;
+
+		} while (p->current.type == SOL_TOK_COMMENT);
+
+		return true;
 }
 
 char *sol_token_copy(sol_token tok) {

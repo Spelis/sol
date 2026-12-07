@@ -134,7 +134,7 @@ const char source[] = "{\n"
                       "repeated [\n"
                       "42 42 42 42 42\n"
                       "\"same\" \"same\" \"same\"\n"
-                      "true true true true\n"
+                      "tru true true true\n"
                       "]\n"
 
                       "// Larger array\n"
@@ -154,12 +154,12 @@ const char source[] = "{\n"
 
 int main(void) {
 		sol_value *v;
-		sol_error *e = NULL;
-		sol_bool success = sol_parse(source, &v, e);
+		sol_error e = {0};
+		sol_bool success = sol_parse(source, &v, &e);
 
 		if (!success) {
-				sol_print_error(*e);
-				sol_free_error(*e);
+				sol_print_error(e);
+				sol_free_error(&e);
 				return 1;
 		}
 

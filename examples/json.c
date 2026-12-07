@@ -14,7 +14,7 @@ int main(void) {
 		if (!sol_parse(source, &v, e)) {
 				if (e) {
 						sol_print_error(*e);
-						sol_free_error(*e);
+						sol_free_error(e);
 				}
 				return 1;
 		}

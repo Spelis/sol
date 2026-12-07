@@ -62,6 +62,8 @@ typedef enum {
 typedef struct {
 		sol_error_type type;
 		char *message;
+		char *span;
+		size_t pos, len, line;
 } sol_error;
 
 // Formatting
@@ -115,7 +117,7 @@ void sol_free(sol_value *value);
 void sol_print_error(const sol_error error);
 
 /* Release memory owned by an error. */
-void sol_free_error(sol_error error);
+void sol_free_error(sol_error *error);
 
 /* Allocate and return a formatted string using printf-style formatting. */
 char *sol_format_text(const char *fmt, ...);

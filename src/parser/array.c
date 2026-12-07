@@ -17,8 +17,16 @@ bool sol_parse_array(sol_parser *p, sol_value *out, sol_error *error) {
 
 		while (p->current.type != SOL_TOK_RBRACKET) {
 				if (p->current.type == SOL_TOK_EOF) {
-						sol_set_error(error, SOL_ERR_UNEXPECTED,
-						              sol_format_text("Unexpected EOF. Expected ']'."));
+						sol_source_span span = sol_span(p->lexer.source, p->lexer.len, p->lexer.offset - 1, 1);
+
+						sol_set_error(error, (sol_error){
+						                         .type = SOL_ERR_UNEXPECTED,
+						                         .message = sol_format_text("Unexpected EOF. Expected ']'."),
+						                         .span = span.source,
+						                         .pos = span.pos + 1,
+						                         .len = span.len,
+						                         .line = p->current.line,
+						                     });
 						goto error;
 				}
 
