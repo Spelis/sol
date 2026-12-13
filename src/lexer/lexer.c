@@ -3,6 +3,7 @@
 #include "sol.h"
 #include "value/value.h"
 #include <stdbool.h>
+#include <ctype.h>
 #include <stddef.h>
 #include <string.h>
 
@@ -35,6 +36,16 @@ sol_token sol_lexer_next(sol_lexer *l, sol_error *error) {
 		if (sol_lexer_starts_number(l))
 				return sol_lexer_number(l, start, line, column, error);
 
+		if ((c == '+' || c == '-') && !strncmp(l->source + start + 1, "infinite", 8) &&
+		    !isalnum((unsigned char)l->source[start + 9]) && l->source[start + 9] != '_') {
+
+				l->offset += 8;
+				sol_lexer_advance(l);
+
+				return sol_lexer_token(l, c == '-' ? SOL_TOK_NEG_INFINITY : SOL_TOK_POS_INFINITY, start,
+				                       line, column);
+		}
+
 		switch (c) {
 		case '/':
 				c = sol_lexer_advance(l);
@@ -43,13 +54,18 @@ sol_token sol_lexer_next(sol_lexer *l, sol_error *error) {
 						while (sol_lexer_peek(l) && sol_lexer_peek(l) != '\n')
 								sol_lexer_advance(l);
 
-						return sol_lexer_token(l, SOL_TOK_COMMENT, start, line, column);
+						sol_token tok = sol_lexer_token(l, SOL_TOK_COMMENT, start, line, column);
+						tok.repr.comment_type = SOL_COMMENT_LINE;
+						return tok;
 				} else if (c == '*') {
 						while (sol_lexer_peek(l)) {
 								c = sol_lexer_advance(l);
 
-								if (c == '*' && sol_lexer_match(l, '/'))
-										return sol_lexer_token(l, SOL_TOK_COMMENT, start, line, column);
+								if (c == '*' && sol_lexer_match(l, '/')) {
+										sol_token tok = sol_lexer_token(l, SOL_TOK_COMMENT, start, line, column);
+										tok.repr.comment_type = SOL_COMMENT_BLOCK;
+										return tok;
+								}
 						}
 
 						sol_lexer_set_error(l, error, SOL_ERR_UNEXPECTED, "Unterminated block comment", start,
@@ -67,7 +83,9 @@ sol_token sol_lexer_next(sol_lexer *l, sol_error *error) {
 				while (sol_lexer_peek(l) && sol_lexer_peek(l) != '\n')
 						sol_lexer_advance(l);
 
-				return sol_lexer_token(l, SOL_TOK_COMMENT, start, line, column);
+				sol_token tok = sol_lexer_token(l, SOL_TOK_COMMENT, start, line, column);
+				tok.repr.comment_type = SOL_COMMENT_LINE_HASH;
+				return tok;
 		case '{':
 				sol_lexer_advance(l);
 				return sol_lexer_token(l, SOL_TOK_LBRACE, start, line, column);
@@ -182,7 +200,7 @@ sol_token sol_lexer_next(sol_lexer *l, sol_error *error) {
 				else if (tok.length == 4 && !strncmp(tok.start, "null", 4))
 						tok.type = SOL_TOK_NULL;
 				else if (tok.length == 8 && !strncmp(tok.start, "infinite", 8))
-						tok.type = SOL_TOK_INF;
+						tok.type = SOL_TOK_POS_INFINITY;
 				else if (tok.length == 3 && !strncmp(tok.start, "NaN", 3))
 						tok.type = SOL_TOK_NAN;
 

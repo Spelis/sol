@@ -2,4 +2,3 @@
 set -e
 
 git tag sol_$(git rev-parse --short=12 HEAD)
-git push --tags

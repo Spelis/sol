@@ -1,4 +1,5 @@
 #include "lexer.h"
+#include "error.h"
 #include <ctype.h>
 #include <stdbool.h>
 

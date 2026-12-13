@@ -19,7 +19,7 @@ jobs:
       - name: Install dependencies
         run: |
           apt-get update
-          apt-get install -y meson ninja-build build-essential
+          apt-get install -y meson ninja-build build-essential doxygen graphviz
 
       - name: Configure
         run: meson setup build --prefix=/usr
@@ -29,6 +29,9 @@ jobs:
 
       - name: Test
         run: meson test -C build --print-errorlogs
+
+      - name: Generate Documentation
+        run: doxygen Doxyfile
 
       - name: Package
         run: |

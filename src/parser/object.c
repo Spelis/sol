@@ -1,5 +1,6 @@
 #include "parser.h"
 #include "sol.h"
+#include "error.h"
 #include "value/value.h"
 #include <stdlib.h>
 

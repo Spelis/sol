@@ -7,31 +7,64 @@
 #include <string.h>
 
 void sol_print_error(const sol_error e) {
-		fprintf(stderr, "\x1b[1;31merror:\x1b[0m %s\n", sol_etype2str(e.type));
+		char *str = sol_error_to_string(e);
+		if (!str)
+				return;
+		fprintf(stderr, "%s\n", str);
+		free(str);
+}
+
+char *sol_error_to_string(const sol_error e) {
+		int width = snprintf(NULL, 0, "%zu", e.line);
+
+		size_t len = 0;
+
+		len += snprintf(NULL, 0, "\x1b[1;31merror:\x1b[0m %s\n", sol_etype2str(e.type));
 
 		if (e.message)
-				fprintf(stderr, "  %s\n", e.message);
+				len += snprintf(NULL, 0, "  %s\n", e.message);
 
-		if (!e.span)
-				return;
+		if (e.span) {
+				len += snprintf(NULL, 0, "\n  %*zu | %s\n  %*s   ", width, e.line, e.span, width, "");
 
-		fprintf(stderr, "\n");
+				len += e.pos;
+				len += 9; /* ANSI escape sequence */
+				len += e.len ? e.len : 1;
+				len += 4; /* ANSI reset (no newline) */
+		} else {
+				len--; /* Remove trailing newline */
+		}
 
-		// Source line
-		int width = snprintf(NULL, 0, "%zu", e.line);
-		fprintf(stderr, "  %*zu | %s\n", width, e.line, e.span);
-		fprintf(stderr, "  %*s   ", width, "");
+		char *str = malloc(len + 1);
+		if (!str)
+				return NULL;
 
-		// Underline
-		for (size_t i = 0; i < e.pos; i++)
-				fputc(' ', stderr);
+		size_t pos = 0;
 
-		fprintf(stderr, "\x1b[1;31m");
+		pos +=
+		    snprintf(str + pos, len + 1 - pos, "\x1b[1;31merror:\x1b[0m %s\n", sol_etype2str(e.type));
 
-		for (size_t i = 0; i < (e.len ? e.len : 1); i++)
-				fputc('^', stderr);
+		if (e.message)
+				pos += snprintf(str + pos, len + 1 - pos, "  %s\n", e.message);
 
-		fprintf(stderr, "\x1b[0m\n");
+		if (e.span) {
+				pos += snprintf(str + pos, len + 1 - pos, "\n  %*zu | %s\n  %*s   ", width, e.line, e.span,
+				                width, "");
+
+				memset(str + pos, ' ', e.pos);
+				pos += e.pos;
+
+				pos += snprintf(str + pos, len + 1 - pos, "\x1b[1;31m");
+
+				memset(str + pos, '^', e.len ? e.len : 1);
+				pos += e.len ? e.len : 1;
+
+				pos += snprintf(str + pos, len + 1 - pos, "\x1b[0m");
+		} else if (pos > 0) {
+				str[--pos] = '\0';
+		}
+
+		return str;
 }
 
 void sol_free_error(sol_error *error) {

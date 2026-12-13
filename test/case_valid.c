@@ -64,7 +64,18 @@ int main(void) {
 		TEST_VALUE(true, "-0", sol_value_get_int(res.v, NULL) == 0);
 
 		TEST_VALUE(true, "+123", sol_value_get_int(res.v, NULL) == 123);
+
 		TEST_VALUE(true, "NaN", sol_value_get_float(res.v, NULL) != NAN); // NaN is weird...
+
+		TEST_VALUE(true, "infinite", sol_value_get_float(res.v, NULL) == INFINITY);
+
+		TEST_VALUE(true, "-infinite", sol_value_get_float(res.v, NULL) == -INFINITY);
+
+		TEST_VALUE(true, "+infinite", sol_value_get_float(res.v, NULL) == INFINITY);
+
+		TEST_VALUE(true, "{infinitefoo 0}",
+		           sol_value_get_int(sol_object_get(sol_value_get_obj(res.v, NULL), "infinitefoo"),
+		                             NULL) == 0);
 
 		return failures;
 }

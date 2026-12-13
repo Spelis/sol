@@ -3,7 +3,9 @@
 #include <math.h>
 #include <errno.h>
 #include "parser.h"
+#include "error.h"
 #include "lexer/lexer.h"
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -77,7 +79,8 @@ bool sol_parse_value(sol_parser *p, sol_value *out, sol_error *error) {
 		case SOL_TOK_FALSE:
 		case SOL_TOK_CHARACTER:
 		case SOL_TOK_NAN:
-		case SOL_TOK_INF:
+		case SOL_TOK_POS_INFINITY:
+		case SOL_TOK_NEG_INFINITY:
 				return sol_parse_primitive(p, out, error);
 
 		case SOL_TOK_INTEGER:
@@ -257,8 +260,12 @@ bool sol_parse_primitive(sol_parser *p, sol_value *out, sol_error *error) {
 				*out = (sol_value){.type = SOL_FLOAT, .v.floating = NAN};
 				break;
 
-		case SOL_TOK_INF:
+		case SOL_TOK_POS_INFINITY:
 				*out = (sol_value){.type = SOL_FLOAT, .v.floating = INFINITY};
+				break;
+
+		case SOL_TOK_NEG_INFINITY:
+				*out = (sol_value){.type = SOL_FLOAT, .v.floating = -INFINITY};
 				break;
 
 		case SOL_TOK_CHARACTER:

@@ -1,5 +1,6 @@
 #include "sol.h"
 #include "format.h"
+#include <math.h>
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
@@ -211,13 +212,28 @@ void write_value(sol_fmt_writer *w, const sol_value *value) {
 				write_text(w, s);
 				free(s);
 				break;
-		case SOL_FLOAT:
-				s = sol_format_text("%f", sol_value_get_float(value, NULL));
+		case SOL_FLOAT: {
+				double f = sol_value_get_float(value, NULL);
+
+				if (isnan(f)) {
+						write_text(w, "NaN");
+						break;
+				}
+
+				if (isinf(f)) {
+						write_text(w, signbit(f) ? "-infinite" : "infinite");
+						break;
+				}
+
+				s = sol_format_text("%f", f);
 				write_text(w, s);
+
 				if (!strchr(s, '.') && !strchr(s, 'e') && !strchr(s, 'E'))
 						write_text(w, ".0");
+
 				free(s);
 				break;
+		}
 		case SOL_STRING:
 				str = sol_value_get_str(value, NULL);
 				write_char(w, '"');

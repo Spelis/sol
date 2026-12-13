@@ -1,7 +1,7 @@
 project(
   'sol',
   ['c', 'cpp'],
-  version: '1.3.0',
+  version: '1.4.0',
   default_options: [
     'c_std=c11',
     'cpp_std=c++11',
@@ -33,13 +33,16 @@ sources = files(
 )
 
 inc = include_directories('src')
+cc = meson.get_compiler('c')
+math = cc.find_library('m', required: true)
 
 sol_lib = both_libraries(
   'sol',
   sources,
   include_directories: inc,
+  dependencies: [math],
   version: meson.project_version(),
-  soversion: '3',
+  soversion: '4',
   install: true,
 )
 

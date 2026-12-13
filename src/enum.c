@@ -1,5 +1,4 @@
 #include "sol.h"
-#include "lexer/lexer.h"
 
 const char *sol_type2str(sol_type t) {
 		switch (t) {
@@ -19,9 +18,9 @@ const char *sol_type2str(sol_type t) {
 				return "array";
 		case SOL_OBJECT:
 				return "object";
-		default:
-				return "unknown";
 		}
+
+		return "unknown";
 }
 
 const char *sol_etype2str(sol_error_type e) {
@@ -51,6 +50,8 @@ const char *sol_etype2str(sol_error_type e) {
 		case SOL_ERR_WRONG_TYPE:
 				return "WRONG_TYPE";
 		}
+
+		return "UNKNOWN_ERROR";
 }
 
 const char *sol_tok2str(sol_token_type t) {
@@ -87,11 +88,15 @@ const char *sol_tok2str(sol_token_type t) {
 				return "Assignment";
 		case SOL_TOK_COMMA:
 				return "Comma";
-		case SOL_TOK_INF:
-				return "Infinite";
+		case SOL_TOK_POS_INFINITY:
+				return "Infinity";
+		case SOL_TOK_NEG_INFINITY:
+				return "Negative Infinity";
 		case SOL_TOK_NAN:
 				return "NaN";
 		case SOL_TOK_COMMENT:
 				return "Comment";
 		}
+
+		return "Unknown";
 }
