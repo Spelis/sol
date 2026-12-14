@@ -1,9 +1,9 @@
 test_sources = files(
   'array.c',
-  'case_invalid.c',
-  'case_valid.c',
-  'objcpp.cpp',
+  'object-cpp.cpp',
   'object.c',
+  'test_invalid.cpp',
+  'test_valid.cpp',
 )
 
 foreach test_source : test_sources
