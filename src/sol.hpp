@@ -45,15 +45,20 @@ class Error : public std::exception {
 	private:
 		c::sol_error_type error_type;
 		std::string message;
+		std::string span;
+		size_t pos;
+		size_t len;
+		size_t line;
 
 	public:
 		explicit Error(c::sol_error error)
-		    : error_type(error.type), message(error.message ? error.message : "Unknown SOL error") {
+		    : error_type(error.type), message(error.message ? error.message : "Unknown SOL error"),
+		      span(error.span ? error.span : ""), pos(error.pos), len(error.len), line(error.line) {
 				c::sol_free_error(&error);
 		}
 
 		Error(c::sol_error_type type, std::string message)
-		    : error_type(type), message(std::move(message)) {
+		    : error_type(type), message(std::move(message)), pos(0), len(0) {
 		}
 
 		const char *what() const noexcept override {
@@ -62,6 +67,45 @@ class Error : public std::exception {
 
 		c::sol_error_type ctype() const noexcept {
 				return error_type;
+		}
+
+		const std::string &msg() const noexcept {
+				return message;
+		}
+
+		const std::string &source() const noexcept {
+				return span;
+		}
+
+		size_t position() const noexcept {
+				return pos;
+		}
+
+		size_t length() const noexcept {
+				return len;
+		}
+
+		c::sol_error cerror() const noexcept {
+				return {error_type,
+				        const_cast<char *>(message.c_str()),
+				        const_cast<char *>(span.c_str()),
+				        pos,
+				        len,
+				        line};
+		}
+
+		std::string tostring() const {
+				auto error = cerror();
+
+				char *result = c::sol_error_to_string(error);
+
+				if (!result)
+						return what();
+
+				std::string output(result);
+				free(result);
+
+				return output;
 		}
 };
 

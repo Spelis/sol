@@ -21,10 +21,10 @@ char *sol_error_to_string(const sol_error e) {
 
 		len += snprintf(NULL, 0, "\x1b[1;31merror:\x1b[0m %s\n", sol_etype2str(e.type));
 
-		if (e.message)
+		if (e.message && *e.message)
 				len += snprintf(NULL, 0, "  %s\n", e.message);
 
-		if (e.span) {
+		if (e.span && *e.span) {
 				len += snprintf(NULL, 0, "\n  %*zu | %s\n  %*s   ", width, e.line, e.span, width, "");
 
 				len += e.pos;
@@ -44,10 +44,10 @@ char *sol_error_to_string(const sol_error e) {
 		pos +=
 		    snprintf(str + pos, len + 1 - pos, "\x1b[1;31merror:\x1b[0m %s\n", sol_etype2str(e.type));
 
-		if (e.message)
+		if (e.message && *e.message)
 				pos += snprintf(str + pos, len + 1 - pos, "  %s\n", e.message);
 
-		if (e.span) {
+		if (e.span && *e.span) {
 				pos += snprintf(str + pos, len + 1 - pos, "\n  %*zu | %s\n  %*s   ", width, e.line, e.span,
 				                width, "");
 
