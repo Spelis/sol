@@ -7,8 +7,42 @@ on:
       - 'v*'
 
 jobs:
-  release:
+  build:
     runs-on: debian
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: linux-x86_64
+            cross_file: 'cross/linux_x86_64.ini'
+            packages: 'gcc-x86-64-linux-gnu'
+            format: tar.gz
+
+          - target: linux-i686
+            cross_file: cross/linux_i686.ini
+            packages: gcc-i686-linux-gnu
+            format: tar.gz
+
+          - target: linux-armhf
+            cross_file: cross/linux_armhf.ini
+            packages: gcc-arm-linux-gnueabihf
+            format: tar.gz
+
+          - target: linux-aarch64
+            cross_file: cross/linux_aarch64.ini
+            packages: gcc-aarch64-linux-gnu
+            format: tar.gz
+
+          - target: windows-x86_64
+            cross_file: cross/win64_x86_64-mingw.ini
+            packages: gcc-mingw-w64-x86-64 zip
+            format: zip
+
+          - target: windows-i686
+            cross_file: cross/win32_i686-mingw.ini
+            packages: gcc-mingw-w64-i686 zip
+            format: zip
 
     steps:
       - name: Checkout
@@ -19,25 +53,66 @@ jobs:
       - name: Install dependencies
         run: |
           apt-get update
-          apt-get install -y meson ninja-build build-essential doxygen graphviz
+          apt-get install -y \
+            meson \
+            ninja-build \
+            build-essential \
+            doxygen \
+            graphviz \
+            ${{ matrix.packages }}
 
       - name: Configure
-        run: meson setup build --prefix=/usr
+        run: |
+          if [ -n "${{ matrix.cross_file }}" ]; then
+            meson setup build \
+              --cross-file "${{ matrix.cross_file }}" \
+              --prefix=/usr
+          else
+            meson setup build --prefix=/usr
+          fi
 
       - name: Build
         run: meson compile -C build
 
       - name: Test
+        if: matrix.target == 'linux-x86_64'
         run: meson test -C build --print-errorlogs
 
       - name: Generate Documentation
+        if: matrix.target == 'linux-x86_64'
         run: doxygen Doxyfile
 
       - name: Package
         run: |
           mkdir -p stage dist
+
           meson install -C build --destdir "$PWD/stage"
-          tar -C stage -czf dist/sol-linux-x86_64.tar.gz .
+
+          if [ "${{ matrix.format }}" = "zip" ]; then
+            cd stage
+            zip -r "../dist/sol-${{ matrix.target }}.zip" .
+          else
+            tar -C stage \
+              -czf "dist/sol-${{ matrix.target }}.tar.gz" .
+          fi
+
+      - name: Upload build artifact
+        uses: https://code.forgejo.org/forgejo/upload-artifact@v4
+        with:
+          name: sol-${{ matrix.target }}
+          path: dist/*
+
+  release:
+    runs-on: debian
+    needs: build
+
+    steps:
+      - name: Download build artifacts
+        uses: https://code.forgejo.org/forgejo/download-artifact@v4
+        with:
+          pattern: sol-*
+          path: dist
+          merge-multiple: true
 
       - name: Determine release metadata
         id: release
