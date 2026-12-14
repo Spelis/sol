@@ -16,32 +16,32 @@ jobs:
         include:
           - target: linux-x86_64
             cross_file: 'cross/linux_x86_64.ini'
-            packages: 'gcc-x86-64-linux-gnu'
+            packages: gcc-x86-64-linux-gnu g++-x86-64-linux-gnu
             format: tar.gz
 
           - target: linux-i686
             cross_file: cross/linux_i686.ini
-            packages: gcc-i686-linux-gnu
+            packages: gcc-i686-linux-gnu g++-i686-linux-gnu
             format: tar.gz
 
           - target: linux-armhf
             cross_file: cross/linux_armhf.ini
-            packages: gcc-arm-linux-gnueabihf
+            packages: gcc-arm-linux-gnueabihf g++-arm-linux-gnueabihf
             format: tar.gz
 
           - target: linux-aarch64
             cross_file: cross/linux_aarch64.ini
-            packages: gcc-aarch64-linux-gnu
+            packages: gcc-aarch64-linux-gnu g++-aarch64-linux-gnu
             format: tar.gz
 
           - target: windows-x86_64
             cross_file: cross/win64_x86_64-mingw.ini
-            packages: gcc-mingw-w64-x86-64 zip
+            packages: gcc-mingw-w64-x86-64 g++-mingw-w64-x86-64 zip
             format: zip
 
           - target: windows-i686
             cross_file: cross/win32_i686-mingw.ini
-            packages: gcc-mingw-w64-i686 zip
+            packages: gcc-mingw-w64-i686 g++-mingw-w64-i686 zip
             format: zip
 
     steps:
